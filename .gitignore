@@ -1,0 +1,18 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C++ Build artifacts
+*.o
+*.obj
+
+# Editor directories
+.vscode/
+.idea/
+
+# Local private notes & reference docs (backed up separately in pqtls-med-notes)
+Reference Docs/
+PREVIOUS_CHAT_TRANSCRIPT.md
+PROJECT_REFERENCE_GUIDE.md
+VIVA_*.md

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PQTLS-Med — Interactive Testbed Dashboard</title>
+<style>
+  :root {
+    --bg: #0b1120; --panel: #111827; --card: #1e293b; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #10b981;
+    --amber: #f59e0b; --red: #ef4444; --purple: #818cf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { background: linear-gradient(135deg, #0f172a, #1e293b); border-bottom: 1px solid var(--border); padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  header h1 { font-size: 1.25rem; font-weight: 700; color: #fff; }
+  header .sub { font-size: 0.82rem; color: var(--muted); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: 1px solid var(--border); background: #0f172a; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+  .dot.on { background: var(--green); }
+  nav { display: flex; gap: 8px; padding: 14px 28px 0; border-bottom: 1px solid var(--border); background: var(--panel); }
+  .tab-btn { background: transparent; border: none; color: var(--muted); padding: 10px 18px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: .15s; }
+  .tab-btn:hover { color: #fff; }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 60px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .kpi .lbl { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 1.55rem; font-weight: 700; margin-top: 4px; color: #fff; }
+  .kpi .note { font-size: 0.78rem; color: var(--green); margin-top: 2px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  .card h2 { font-size: 1.02rem; margin-bottom: 12px; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+  .notice { background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.35); color: #bae6fd; border-radius: 8px; padding: 10px 14px; font-size: 0.83rem; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #1e293b; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.77rem; text-transform: uppercase; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+  .pill.pass, .pill.resume { background: rgba(16,185,129,0.18); color: #34d399; }
+  .pill.full { background: rgba(56,189,248,0.18); color: #38bdf8; }
+  .pill.gate { background: rgba(239,68,68,0.18); color: #f87171; }
+  .controls { display: grid; gap: 12px; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-row label { font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .ctrl-row label span { color: var(--accent); font-weight: 600; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  input[type="number"], select { background: #0f172a; color: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 0.86rem; }
+  .btn { background: var(--accent); color: #0b1120; border: none; border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 0.86rem; cursor: pointer; transition: .15s; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn.sec { background: var(--card); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .toggle-item { display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.8rem; cursor: pointer; }
+  .decision-box { text-align: center; padding: 20px; border-radius: 10px; background: #0f172a; border: 1px solid var(--border); margin-bottom: 14px; }
+  .decision-box .act { font-size: 2rem; font-weight: 800; letter-spacing: 0.04em; }
+  .bar-wrap { margin: 10px 0; }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }
+  .bar-bg { background: #0f172a; height: 14px; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; transition: width .25s ease; }
+  .prog-bg { background: #0f172a; height: 18px; border-radius: 9px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0; }
+  .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width .2s ease; }
+  .log-box { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; height: 165px; overflow-y: auto; font-family: Consolas, monospace; font-size: 0.78rem; color: #cbd5e1; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>PQTLS-Med — Interactive Testbed Dashboard</h1>
+    <div class="sub">Adaptive Session Management for Hybrid Post-Quantum TLS 1.3 (X25519MLKEM768) · Md Atef Amer Shoumik (834279) · Supervisor: Dr. Mohammed Gamal Alsamman</div>
+  </div>
+  <div class="badge"><span id="vmDot" class="dot"></span><span id="vmStatus">Checking Ubuntu VM...</span></div>
+</header>
+
+<nav>
+  <button class="tab-btn active" onclick="switchTab('overview', this)">1. Empirical Results (Phases A–C & Audit)</button>
+  <button class="tab-btn" onclick="switchTab('playground', this)">2. Live Controller & Security Gate Playground</button>
+  <button class="tab-btn" onclick="switchTab('simulator', this)">3. Custom Synthetic Workload Runner</button>
+</nav>
+
+<main>
+  <!-- TAB 1: EMPIRICAL RESULTS -->
+  <section id="tab-overview" class="tab-panel active">
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Total TLS Connections</div><div class="val">9,760</div><div class="note">640 Ph-A · 320 Ph-B · 8,800 Ph-C</div></div>
+      <div class="kpi"><div class="lbl">Phase C Reliability</div><div class="val">100.00%</div><div class="note">0 policy violations across 800 seqs</div></div>
+      <div class="kpi"><div class="lbl">Security Audit</div><div class="val">9 / 9</div><div class="note">TC1–TC9 passed (Gate + OpenSSL)</div></div>
+      <div class="kpi"><div class="lbl">Cost Model Fit</div><div class="val">R² = 0.998</div><div class="note">λ = 23.198 ms (frozen pilot model)</div></div>
+      <div class="kpi"><div class="lbl">Controller Overhead</div><div class="val">0.02 ms</div><div class="note">~20 µs passive TCP_INFO decision</div></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        Phase C (RQ3) Comparative Evaluation — 20 Seeds (8,800 Connections)
+        <div>
+          <select id="netFilter" onchange="renderPhaseC()">
+            <option value="ALL">All Networks (N1–N4)</option>
+            <option value="N1">N1 — Stable (5ms, 0%, 20Mbps)</option>
+            <option value="N2">N2 — Moderate (50ms, 1%, 5Mbps)</option>
+            <option value="N3">N3 — Impaired (100ms, 3%, 1Mbps)</option>
+            <option value="N4" selected>N4 — Changing (N1→N3→N1, Primary Outcome)</option>
+          </select>
+        </div>
+      </h2>
+      <div id="phaseCChart" style="margin-bottom:14px;"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Net</th><th>Policy</th><th>Med TTFA (ms)</th><th>p95 TTFA (ms)</th><th>95% Block-Bootstrap CI</th><th>Seq Bytes</th><th>Fresh/Seq</th><th>Decision (ms)</th><th>OK %</th><th>Viol</th></tr></thead>
+          <tbody id="phaseCTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Mandatory Security Compliance Audit (9 / 9 Passed)</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Security Rule Verified</th><th>Status</th></tr></thead>
+          <tbody id="auditTbody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Phase B (RQ2) Frozen Regression Weights</h2>
+        <div class="notice">Both Full & 1-RTT Resumed TLS 1.3 take ~3 RTTs (β<sub>RTT</sub> ≈ 3.08). <b>Packet loss (Δβ = +2.99)</b> and <b>low bandwidth (Δβ<sub>1/B</sub> = +6.45)</b> drive the full-vs-resumed gap.</div>
+        <table>
+          <thead><tr><th>Context Feature</th><th>β (Full)</th><th>β (Resume)</th><th>Δβ (Full−Res)</th></tr></thead>
+          <tbody id="modelTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LIVE CONTROLLER PLAYGROUND -->
+  <section id="tab-playground" class="tab-panel">
+    <div class="notice">Calls your actual <code>controller/pqtls_med.py</code> + <code>controller/security_gate.py</code> + <code>controller/frozen_model.json</code> in real time.</div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Operating Context & Security Fault Injection</h2>
+        <div class="btn-group">
+          <button class="btn sec" onclick="applyPreset('N1')">Stable N1 (5ms, 0%, 20M)</button>
+          <button class="btn sec" onclick="applyPreset('N2')">Moderate N2 (50ms, 1%, 5M)</button>
+          <button class="btn sec" onclick="applyPreset('N3')">Impaired N3 (100ms, 3%, 1M)</button>
+        </div>
+        <div class="controls">
+          <div class="ctrl-row">
+            <label>Workload Profile</label>
+            <select id="pgWorkload" onchange="onWorkloadChange()">
+              <option value="W1">W1 — Wearable-like (256B, S=20s, H=40s)</option>
+              <option value="W2">W2 — Bedside-like (1024B, S=60s, H=120s)</option>
+            </select>
+          </div>
+          <div class="ctrl-row"><label>Observed RTT (ms) <span id="vRtt">5</span></label><input id="pgRtt" type="range" min="2" max="150" value="5" oninput="runDecide()"></div>
+          <div class="ctrl-row"><label>Observed Packet Loss (%) <span id="vLoss">0.0</span></label><input id="pgLoss" type="range" min="0" max="5" step="0.1" value="0" oninput="runDecide()"></div>
+          <div class="ctrl-row"><label>Observed Bandwidth (Mbps) <span id="vBw">20</span></label><input id="pgBw" type="range" min="0.5" max="25" step="0.5" value="20" oninput="runDecide()"></div>
+          <div class="ctrl-row"><label>Elapsed Time Since Last Full Hybrid A<sub>h</sub> (s) <span id="vAh">30</span></label><input id="pgAh" type="range" min="0" max="130" value="30" oninput="runDecide()"></div>
+          <div class="ctrl-row"><label>Ticket Age A<sub>t</sub> (s, lifetime = 300s) <span id="vAt">5</span></label><input id="pgAt" type="range" min="0" max="320" value="5" oninput="runDecide()"></div>
+        </div>
+        <h2 style="margin-top:16px;font-size:0.9rem;">Security Gate Fault Injection (Overrides Speed)</h2>
+        <div class="toggle-grid">
+          <label class="toggle-item"><input type="checkbox" id="fNoTicket" onchange="runDecide()"> Missing Ticket</label>
+          <label class="toggle-item"><input type="checkbox" id="fPeer" onchange="runDecide()"> Changed Server SAN</label>
+          <label class="toggle-item"><input type="checkbox" id="fAuth" onchange="runDecide()"> Auth Epoch Changed</label>
+          <label class="toggle-item"><input type="checkbox" id="fReauth" onchange="runDecide()"> Reauth Flag Set</label>
+          <label class="toggle-item"><input type="checkbox" id="fNonHyb" onchange="runDecide()"> Non-Hybrid Origin</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>PQTLS-Med Live Decision Output</h2>
+        <div class="decision-box">
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">SELECTED ACTION</div>
+          <div id="decAction" class="act">—</div>
+          <div id="decReason" style="margin-top:6px;font-size:0.86rem;color:var(--muted);">—</div>
+          <div id="decTime" style="margin-top:6px;font-size:0.78rem;color:var(--accent);">—</div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-lbl"><span>Score(FULL) = T̂<sub>full</sub></span><b id="lblFull">0 ms</b></div>
+          <div class="bar-bg"><div id="barFull" class="bar-fill" style="background:#38bdf8;width:0%"></div></div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-lbl"><span>Score(RESUME) = T̂<sub>resume</sub> + λ·u²</span><b id="lblRes">0 ms</b></div>
+          <div class="bar-bg"><div id="barRes" class="bar-fill" style="background:#10b981;width:0%"></div></div>
+        </div>
+        <div id="decBreakdown" style="margin-top:14px;font-size:0.83rem;color:var(--muted);background:#0f172a;padding:12px;border-radius:8px;border:1px solid var(--border);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: CUSTOM SYNTHETIC WORKLOAD RUNNER -->
+  <section id="tab-simulator" class="tab-panel">
+    <div class="notice">
+      <b>Proposal Scope Compliance (Section 1.5):</b> This runner configures <b>synthetic workload & network emulation profiles</b> (payload size, reconnection interval, RTT/loss/bandwidth, S/H thresholds) — not certified clinical hardware or microcontroller instruction sets.
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Configure Synthetic Workload Profile</h2>
+        <div class="btn-group">
+          <button class="btn sec" onclick="loadSimPreset('W1')">Preset: W1 Wearable-like</button>
+          <button class="btn sec" onclick="loadSimPreset('W2')">Preset: W2 Bedside-like</button>
+          <button class="btn sec" onclick="loadSimPreset('ALERT')">Preset: High-Freq Alert</button>
+          <button class="btn sec" onclick="loadSimPreset('RURAL')">Preset: Rural Degraded</button>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="ctrl-row"><label>Base Profile</label><select id="sWorkload"><option value="W1">W1 (0.5 CPU cap)</option><option value="W2">W2 (1.0 CPU cap)</option></select></div>
+          <div class="ctrl-row"><label>Payload Bytes</label><input id="sPayload" type="number" value="256" min="64" max="16384"></div>
+          <div class="ctrl-row"><label>Reconnect Gap (s)</label><input id="sGap" type="number" value="5" min="1" max="120"></div>
+          <div class="ctrl-row"><label>Soft Threshold S (s)</label><input id="sSoft" type="number" value="20" min="5" max="300"></div>
+          <div class="ctrl-row"><label>Hard Freshness H (s)</label><input id="sHard" type="number" value="40" min="10" max="600"></div>
+          <div class="ctrl-row"><label>Network Scenario</label>
+            <select id="sNet" onchange="toggleCustomNet()">
+              <option value="N4" selected>N4 — Dynamic (N1→N3→N1)</option>
+              <option value="N1">N1 — Stable (5ms, 0%, 20Mbps)</option>
+              <option value="N2">N2 — Moderate (50ms, 1%, 5Mbps)</option>
+              <option value="N3">N3 — Impaired (100ms, 3%, 1Mbps)</option>
+              <option value="CUSTOM">Custom RTT / Loss / BW</option>
+            </select>
+          </div>
+          <div class="ctrl-row"><label>Custom RTT (ms)</label><input id="sRtt" type="number" value="65" min="1" max="300"></div>
+          <div class="ctrl-row"><label>Custom Loss (%)</label><input id="sLoss" type="number" value="2.0" step="0.5" min="0" max="10"></div>
+          <div class="ctrl-row"><label>Custom Bandwidth (Mbps)</label><input id="sBw" type="number" value="2.0" step="0.5" min="0.5" max="100"></div>
+          <div class="ctrl-row"><label>Execution Engine</label>
+            <select id="sMode">
+              <option value="offline">Offline Empirical Model (Instant, No VM)</option>
+              <option value="live">Live Ubuntu VM OpenSSL 3.5 (if VM online)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:16px;">
+          <button id="runSimBtn" class="btn" onclick="startSim()">Run Comparative Simulation (B1, B2, B3, P, P_ablation)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Live Execution Progress & Status</h2>
+        <div style="display:flex;justify-content:space-between;font-size:0.84rem;">
+          <span id="simStepLbl">Ready — configure a synthetic profile and click Run.</span>
+          <b id="simPctLbl">0%</b>
+        </div>
+        <div class="prog-bg"><div id="simProgFill" class="prog-fill"></div></div>
+        <div id="simLogs" class="log-box">Waiting to start...</div>
+      </div>
+    </div>
+
+    <div id="simResultsCard" class="card" style="display:none;">
+      <h2>Simulation Results — Policy Comparison <span id="simModeTag" class="pill full"></span></h2>
+      <table style="margin-bottom:16px;">
+        <thead><tr><th>Policy</th><th>Med TTFA (ms)</th><th>p95 TTFA (ms)</th><th>Total Bytes (11 conns)</th><th>Fresh Hybrids</th><th>Avg Decision (ms)</th><th>Violations</th></tr></thead>
+        <tbody id="simSummaryTbody"></tbody>
+      </table>
+      <h2 style="font-size:0.92rem;">PQTLS-Med (P) Step-by-Step Decision Trace</h2>
+      <table>
+        <thead><tr><th>Step</th><th>Link</th><th>A<sub>h</sub> Before (s)</th><th>Action</th><th>TTFA (ms)</th><th>TLS Bytes</th><th>Decision Reason</th></tr></thead>
+        <tbody id="simTraceTbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+let DATA = null;
+let pollTimer = null;
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+async function init() {
+  const res = await fetch('/api/overview');
+  DATA = await res.json();
+  const dot = document.getElementById('vmDot');
+  const st = document.getElementById('vmStatus');
+  if (DATA.vm_ssh_online) {
+    dot.classList.add('on');
+    st.textContent = 'Ubuntu VM Live (SSH:2222 Online)';
+  } else {
+    st.textContent = 'Offline Mode (VM Off — Full Explorer Ready)';
+  }
+  renderPhaseC();
+  renderAudit();
+  renderModel();
+  runDecide();
+}
+
+function renderPhaseC() {
+  const filt = document.getElementById('netFilter').value;
+  const rows = DATA.phase_c.filter(r => filt === 'ALL' || r.network === filt);
+  const tb = document.getElementById('phaseCTbody');
+  tb.innerHTML = rows.map(r => `
+    <tr>
+      <td><b>${r.network}</b></td>
+      <td><span class="pill ${r.policy==='P'?'resume':'full'}">${r.policy}</span></td>
+      <td>${r.med_ttfa_ms}</td>
+      <td><b>${r.p95_ttfa_ms}</b></td>
+      <td style="color:var(--muted)">[${r.p95_ci95_lo}, ${r.p95_ci95_hi}]</td>
+      <td>${Number(r.mean_seq_bytes).toLocaleString()}</td>
+      <td>${r.mean_fresh_hybrids_per_seq}</td>
+      <td>${r.mean_decision_ms}</td>
+      <td><span class="pill pass">${r.ok_pct}%</span></td>
+      <td>${r.policy_violations}</td>
+    </tr>`).join('');
+
+  // Simple visual bar chart for selected network (or N4 when ALL)
+  const chartNet = filt === 'ALL' ? 'N4' : filt;
+  const cRows = DATA.phase_c.filter(r => r.network === chartNet);
+  const maxP95 = Math.max(...cRows.map(r => parseFloat(r.p95_ttfa_ms)), 1);
+  const colors = { B1:'#ef4444', B2:'#f59e0b', B3:'#64748b', P:'#10b981', P_ablation:'#818cf8' };
+  document.getElementById('phaseCChart').innerHTML =
+    `<div style="font-size:0.8rem;color:var(--muted);margin-bottom:6px;">p95 Time-to-First-Ack (ms) — Network <b>${chartNet}</b> (Lower is Better)</div>` +
+    cRows.map(r => {
+      const pct = (parseFloat(r.p95_ttfa_ms) / maxP95) * 100;
+      return `<div class="bar-wrap"><div class="bar-lbl"><span><b>${r.policy}</b> (${r.mean_fresh_hybrids_per_seq} fresh/seq · ${Number(r.mean_seq_bytes).toLocaleString()} B)</span><b>${r.p95_ttfa_ms} ms</b></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${colors[r.policy]||'#38bdf8'}"></div></div></div>`;
+    }).join('');
+}
+
+function renderAudit() {
+  document.getElementById('auditTbody').innerHTML = DATA.security_audit.map(a => `
+    <tr><td><b>${a.test_id}</b></td><td>${a.test_name}<div style="font-size:0.75rem;color:var(--muted)">${a.evidence}</div></td>
+    <td><span class="pill pass">${a.passed ? 'PASS' : 'FAIL'}</span></td></tr>`).join('');
+}
+
+function renderModel() {
+  const m = DATA.frozen_model;
+  if (!m.feature_names) return;
+  document.getElementById('modelTbody').innerHTML = m.feature_names.map((n, i) => {
+    const bf = m.beta_full[i], br = m.beta_resume[i], d = bf - br;
+    return `<tr><td><code>${n}</code></td><td>${bf.toFixed(4)}</td><td>${br.toFixed(4)}</td><td style="color:${d>1?'#38bdf8':'var(--muted)'}"><b>${d>=0?'+':''}${d.toFixed(4)}</b></td></tr>`;
+  }).join('');
+}
+
+function applyPreset(n) {
+  const map = { N1:[5,0,20], N2:[50,1,5], N3:[100,3,1] };
+  document.getElementById('pgRtt').value = map[n][0];
+  document.getElementById('pgLoss').value = map[n][1];
+  document.getElementById('pgBw').value = map[n][2];
+  runDecide();
+}
+
+function onWorkloadChange() {
+  const w = document.getElementById('pgWorkload').value;
+  document.getElementById('pgAh').value = w === 'W1' ? 30 : 90;
+  runDecide();
+}
+
+async function runDecide() {
+  const payload = {
+    workload: document.getElementById('pgWorkload').value,
+    rtt_ms: parseFloat(document.getElementById('pgRtt').value),
+    loss_pct: parseFloat(document.getElementById('pgLoss').value),
+    bw_mbps: parseFloat(document.getElementById('pgBw').value),
+    fresh_hybrid_age_sec: parseFloat(document.getElementById('pgAh').value),
+    ticket_age_sec: parseFloat(document.getElementById('pgAt').value),
+    fault_no_ticket: document.getElementById('fNoTicket').checked,
+    fault_peer_changed: document.getElementById('fPeer').checked,
+    fault_auth_changed: document.getElementById('fAuth').checked,
+    fault_reauth: document.getElementById('fReauth').checked,
+    fault_non_hybrid: document.getElementById('fNonHyb').checked,
+  };
+  document.getElementById('vRtt').textContent = payload.rtt_ms;
+  document.getElementById('vLoss').textContent = payload.loss_pct.toFixed(1);
+  document.getElementById('vBw').textContent = payload.bw_mbps;
+  document.getElementById('vAh').textContent = payload.fresh_hybrid_age_sec;
+  document.getElementById('vAt').textContent = payload.ticket_age_sec;
+
+  const res = await fetch('/api/decide', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  const d = await res.json();
+  const actEl = document.getElementById('decAction');
+  actEl.textContent = d.action;
+  actEl.style.color = d.gate_triggered ? '#f87171' : (d.action === 'FULL' ? '#38bdf8' : '#10b981');
+  document.getElementById('decReason').innerHTML = d.gate_triggered
+    ? `<span class="pill gate">SECURITY GATE OVERRIDE</span> ${d.reason}`
+    : `<span class="pill ${d.action==='FULL'?'full':'resume'}">COST SCORE</span> ${d.reason}`;
+  document.getElementById('decTime').textContent = `Decision latency: ${d.decision_time_ms} ms | Soft S=${d.soft_s}s, Hard H=${d.hard_h}s`;
+
+  const maxS = Math.max(d.score_full, d.score_resume, 1);
+  document.getElementById('lblFull').textContent = `${d.score_full} ms`;
+  document.getElementById('lblRes').textContent = `${d.score_resume} ms`;
+  document.getElementById('barFull').style.width = `${(d.score_full / maxS * 100).toFixed(1)}%`;
+  document.getElementById('barRes').style.width = `${(d.score_resume / maxS * 100).toFixed(1)}%`;
+  document.getElementById('decBreakdown').innerHTML =
+    `Predicted T̂<sub>full</sub> = <b>${d.t_full} ms</b> · Predicted T̂<sub>resume</sub> = <b>${d.t_resume} ms</b> · Quadratic Freshness Penalty = <b>+${d.penalty} ms</b>`;
+}
+
+function loadSimPreset(k) {
+  const presets = {
+    W1:    { w:'W1', p:256,  g:5,  s:20, h:40,  n:'N4', r:50,  l:1.0, b:5.0 },
+    W2:    { w:'W2', p:1024, g:15, s:60, h:120, n:'N4', r:50,  l:1.0, b:5.0 },
+    ALERT: { w:'W1', p:128,  g:3,  s:12, h:24,  n:'N3', r:100, l:3.0, b:1.0 },
+    RURAL: { w:'W2', p:2048, g:10, s:40, h:80,  n:'CUSTOM', r:120, l:3.5, b:0.8 },
+  };
+  const x = presets[k];
+  document.getElementById('sWorkload').value = x.w;
+  document.getElementById('sPayload').value = x.p;
+  document.getElementById('sGap').value = x.g;
+  document.getElementById('sSoft').value = x.s;
+  document.getElementById('sHard').value = x.h;
+  document.getElementById('sNet').value = x.n;
+  document.getElementById('sRtt').value = x.r;
+  document.getElementById('sLoss').value = x.l;
+  document.getElementById('sBw').value = x.b;
+}
+
+function toggleCustomNet() {}
+
+async function startSim() {
+  const btn = document.getElementById('runSimBtn');
+  btn.disabled = true;
+  document.getElementById('simResultsCard').style.display = 'none';
+  const cfg = {
+    workload: document.getElementById('sWorkload').value,
+    payload_bytes: parseInt(document.getElementById('sPayload').value, 10),
+    gap_sec: parseFloat(document.getElementById('sGap').value),
+    soft_s: parseFloat(document.getElementById('sSoft').value),
+    hard_h: parseFloat(document.getElementById('sHard').value),
+    net_mode: document.getElementById('sNet').value,
+    rtt_ms: parseFloat(document.getElementById('sRtt').value),
+    loss_pct: parseFloat(document.getElementById('sLoss').value),
+    bw_mbps: parseFloat(document.getElementById('sBw').value),
+    exec_mode: document.getElementById('sMode').value,
+  };
+  const res = await fetch('/api/sim/start', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg) });
+  const { job_id } = await res.json();
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => pollSim(job_id), 250);
+}
+
+async function pollSim(jobId) {
+  const res = await fetch('/api/sim/status/' + jobId);
+  const j = await res.json();
+  document.getElementById('simProgFill').style.width = j.progress + '%';
+  document.getElementById('simPctLbl').textContent = j.progress + '%';
+  document.getElementById('simStepLbl').textContent = j.current_step;
+  const logBox = document.getElementById('simLogs');
+  logBox.innerHTML = j.logs.map(l => `<div>${l}</div>`).join('');
+  logBox.scrollTop = logBox.scrollHeight;
+
+  if (j.status === 'done' || j.status === 'error') {
+    clearInterval(pollTimer);
+    document.getElementById('runSimBtn').disabled = false;
+    if (j.result) renderSimResult(j.result);
+  }
+}
+
+function renderSimResult(r) {
+  document.getElementById('simResultsCard').style.display = 'block';
+  document.getElementById('simModeTag').textContent = r.mode;
+  document.getElementById('simSummaryTbody').innerHTML = r.summary.map(s => `
+    <tr>
+      <td><span class="pill ${s.policy==='P'?'resume':'full'}">${s.policy}</span></td>
+      <td>${s.med_ttfa_ms}</td><td><b>${s.p95_ttfa_ms}</b></td>
+      <td>${Number(s.seq_bytes).toLocaleString()}</td>
+      <td>${s.fresh_hybrids}</td><td>${s.avg_decision_ms}</td>
+      <td><span class="pill pass">${s.violations}</span></td>
+    </tr>`).join('');
+  document.getElementById('simTraceTbody').innerHTML = r.trace_p.map(t => `
+    <tr>
+      <td>${t.step}</td><td>${t.net}</td><td>${t.age_before}s</td>
+      <td><span class="pill ${t.action==='FULL'?'full':'resume'}">${t.action}</span></td>
+      <td>${t.ttfa_ms}</td><td>${t.bytes}</td>
+      <td style="color:var(--muted)">${t.reason}</td>
+    </tr>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>
