@@ -1,0 +1,58 @@
+name: PQTLS-Med Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Syntax check all Python modules
+        run: |
+          python3 -m py_compile controller/*.py harness/*.py analysis/*.py dashboard/*.py
+
+      - name: Verify PQTLS-Med adaptive controller self-test
+        run: |
+          python3 controller/pqtls_med.py
+
+      - name: Verify reproducible RQ1 / RQ2 / RQ3 analysis pipeline
+        run: |
+          python3 analysis/run_all_analysis.py
+          test -f analysis/outputs/phase_a_report.md
+          test -f analysis/outputs/phase_b_report.md
+          test -f analysis/outputs/phase_c_report.md
+
+      - name: Smoke-test interactive dashboard API
+        run: |
+          python3 - << 'EOF'
+          import json, subprocess, time, urllib.request
+          proc = subprocess.Popen(["python3", "dashboard/app.py", "18080"])
+          time.sleep(1.5)
+          try:
+              html = urllib.request.urlopen("http://127.0.0.1:18080/").read().decode()
+              assert "PQTLS-Med" in html
+              ov = json.loads(urllib.request.urlopen("http://127.0.0.1:18080/api/overview").read())
+              assert len(ov["phase_c"]) == 20 and len(ov["security_audit"]) == 9
+              req = urllib.request.Request(
+                  "http://127.0.0.1:18080/api/decide",
+                  data=json.dumps({"workload": "W1", "rtt_ms": 100, "loss_pct": 3, "bw_mbps": 1, "fresh_hybrid_age_sec": 30}).encode(),
+                  headers={"Content-Type": "application/json"},
+              )
+              dec = json.loads(urllib.request.urlopen(req).read())
+              assert dec["action"] == "RESUME"
+              print("Dashboard CI smoke-test PASSED")
+          finally:
+              proc.terminate()
+              proc.wait()
+          EOF

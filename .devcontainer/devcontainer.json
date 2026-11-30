@@ -1,0 +1,22 @@
+{
+  "name": "PQTLS-Med Cloud Testbed (OpenSSL 3.5 + Docker)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": true
+    }
+  },
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "PQTLS-Med Interactive Testbed Dashboard",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "docker build -t pqtls-med:1.0 -f docker/Dockerfile . || true",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"]
+    }
+  }
+}
