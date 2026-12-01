@@ -1,9 +1,34 @@
 # PQTLS-Med
 
 [![PQTLS-Med Verification CI](https://github.com/DeathZoneThePhoenix/pqtls-med/actions/workflows/verify.yml/badge.svg)](https://github.com/DeathZoneThePhoenix/pqtls-med/actions/workflows/verify.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Adaptive Session Management for Hybrid Post-Quantum TLS 1.3 (`X25519MLKEM768`) in Connected Medical Device Communications**  
-M.Sc IT Research Project (`STIZ6999-PROJECT IN COMPUTING`) — Md Atef Amer Shoumik (834279)
+M.Sc IT Research Project (`STIZ6999-PROJECT IN COMPUTING`) — Md Atef Amer Shoumik (834279), Universiti Utara Malaysia (UUM)  
+Supervisor: Dr. Mohammed Gamal Alsamman  
+Live Interactive Dashboard: **[https://deathzonethephoenix.github.io/pqtls-med-dashboard/](https://deathzonethephoenix.github.io/pqtls-med-dashboard/)**
+
+---
+
+## Scope & Container Cgroup Resource Quota Clarification
+To ensure transparent scientific interpretation:
+* **Software Execution-Time Quotas vs. Embedded Hardware Limits**: The Docker container resource limits used for synthetic profiles **W1** (`0.5 CPU`, `128 MB RAM`) and **W2** (`1.0 CPU`, `256 MB RAM`) are enforced via Linux **cgroup resource caps**, which represent **software execution-time quotas** rather than physical microcontroller hardware instruction set architecture (ISA) limitations, clock cycles, or direct battery/energy measurements.
+* **Synthetic Emulation Scope**: All workloads (`256 B / 5 s` and `1,024 B / 15 s`) and link impairments (`tc/netem` scenarios `N1–N4`) are reproducible synthetic emulations over unmodified **OpenSSL 3.5 LTS** (TLS 1.3 only, 0-RTT disabled, classical X.509 certificate authentication). Findings do not establish clinical safety or regulatory compliance on certified medical hardware.
+
+---
+
+## Open-Access Reproducibility & Artifact Map
+All OpenSSL testbed orchestration scripts, `tc/netem` network emulation configurations, raw datasets, and zero-dependency statistical analysis codes are published openly under the [MIT License](LICENSE):
+
+| Deliverable | Research Scope | Orchestration & Config Artifacts | Raw Dataset | Statistical Analysis & Figures |
+| :--- | :--- | :--- | :--- | :--- |
+| **Testbed** | OpenSSL 3.5 + Docker + `tc/netem` | `docker/Dockerfile`, `src/client.cpp`, `src/server.cpp`, `harness/start_testbed.sh`, `harness/netem.sh` | `certs/` | — |
+| **D1 (O1/RQ1)** | Classical vs Hybrid Full & Resumed Baseline | `harness/run_phase_a.py` | `results/phase_a_baseline.csv` (640 conns) | `analysis/analyze_phase_a.py` → `analysis/outputs/phase_a_*`, `fig_rq1_*.svg` |
+| **D2 (O2/RQ2)** | Context Sensitivity, Cost Model & Security Gate | `harness/run_phase_b_pilot.py`, `controller/fit_cost_model.py`, `controller/security_gate.py`, `controller/pqtls_med.py`, `harness/test_security_rules.py` | `results/phase_b_pilot.csv` (320 conns), `controller/frozen_model.json`, `results/security_compliance.json` (9/9) | `analysis/analyze_phase_b.py` → `analysis/outputs/phase_b_*`, `fig_rq2_*.svg` |
+| **D3 (O3/RQ3)** | Comparative Policy Evaluation (`B1, B2, B3, P, P_ablation`) | `harness/run_phase_c.py` | `results/phase_c_eval.csv` (800 seqs / 8,800 conns) | `analysis/analyze_phase_c.py` → `analysis/outputs/phase_c_*`, `fig_rq3_*.svg` |
+| **Dashboard** | Interactive Results & Synthetic Workload Explorer | `dashboard/app.py`, `dashboard/index.html`, `dashboard/build_standalone.py` | `docs/index.html` | Live at GitHub Pages |
+
+---
 
 ## Cloud Demo (GitHub Codespaces — No Local Setup)
 Click **Code → Codespaces → Create codespace on main** to launch a cloud Ubuntu environment with Docker and OpenSSL 3.5 pre-configured, then run:
@@ -13,25 +38,17 @@ sudo python3 harness/test_security_rules.py
 python3 dashboard/app.py
 ```
 
-## Repository Layout
-* `src/` — OpenSSL 3.5 LTS C++ TLS 1.3 client & server with monotonic timing and `TCP_INFO` instrumentation
-* `docker/` — Reproducible Ubuntu 26.04 + OpenSSL 3.5 container image definition
-* `certs/` — Local CA and server X.509 certificates for testbed authentication
-* `controller/` — Mandatory security gate (`security_gate.py`), pilot regression fitter (`fit_cost_model.py`), frozen model (`frozen_model.json`), and adaptive controller (`pqtls_med.py`)
-* `harness/` — `tc/netem` script (`netem.sh`), container launcher (`start_testbed.sh`), security audit (`test_security_rules.py`), and Phase A / B / C experiment harnesses
-* `results/` — Collected CSV/JSON empirical datasets (D1, D2, security compliance, D3)
-* `analysis/` — Zero-dependency statistical analysis and publication figure generators (RQ1, RQ2, RQ3)
-* `dashboard/` — Zero-dependency interactive Web UI (`python dashboard/app.py` → `http://127.0.0.1:8080`)
-* `docs/` — Standalone browser-ready interactive dashboard ([Live Demo](https://deathzonethephoenix.github.io/pqtls-med-dashboard/))
-
-## Quick Start
+## Local Quick Start
 ```bash
-# Launch interactive Testbed Dashboard (works offline on Windows/macOS/Linux)
-python dashboard/app.py
+# 1. Launch interactive Testbed Dashboard (zero dependencies, works offline)
+python3 dashboard/app.py
 
-# Or run full testbed experiments in Ubuntu VM / Docker:
+# 2. Reproduce all RQ1 / RQ2 / RQ3 tables, sequence-block bootstrap CIs, and SVG figures
+python3 analysis/run_all_analysis.py
+
+# 3. Re-run live OpenSSL 3.5 Docker experiments (Linux / Ubuntu VM / Codespaces)
 sudo bash harness/start_testbed.sh
+sudo python3 harness/test_security_rules.py
 sudo python3 harness/run_phase_c.py --seeds 1 --out results/phase_c_dryrun.csv
 sudo python3 harness/run_phase_c.py --seeds 20 --out results/phase_c_eval.csv
-python3 analysis/run_all_analysis.py
 ```
