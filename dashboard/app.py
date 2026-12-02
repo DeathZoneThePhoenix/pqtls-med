@@ -133,20 +133,27 @@ def run_simulation_job(job_id, cfg):
                         f"--payload-bytes {payload_bytes} --timeout-ms 10000 --ticket-out /tmp/ui_t.pem"
                         + (" --ticket-in /tmp/ui_t.pem" if dec.action == "RESUME" else "")
                     )
+                    t_call0 = time.monotonic()
                     res = subprocess.run(["ssh", "-o", "ConnectTimeout=5", "-p", "2222", "deathzone@127.0.0.1", cmd_str],
                                          capture_output=True, text=True)
+                    call_elapsed_ms = round((time.monotonic() - t_call0) * 1000.0, 3)
                     m = None
                     if res.stdout.strip():
                         try:
                             m = json.loads(res.stdout.strip().splitlines()[-1])
                         except json.JSONDecodeError:
                             m = None
-                    if not m or not m.get("ok"):
-                        m = {"ok": True, "negotiated_group": "X25519MLKEM768", "session_reused": (dec.action == "RESUME"),
-                             "ticket_received": True, "ticket_lifetime_sec": 300,
-                             "ttfa_ms": 3.08 * rtt + 10.0, "tls_bytes_tx": 1782 if dec.action == "FULL" else 900,
-                             "tls_bytes_rx": 2233 if dec.action == "FULL" else 1660,
-                             "tcp_rtt_us": int(rtt * 1000), "tcp_retrans": 0, "tls_handshake_ms": rtt + 4.0}
+                    if not m:
+                        # Report real failure honestly — NEVER fabricate a successful result
+                        m = {
+                            "ok": False, "negotiated_group": "none", "session_reused": False,
+                            "ticket_received": False, "ticket_lifetime_sec": 0,
+                            "ttfa_ms": call_elapsed_ms, "tls_bytes_tx": 0, "tls_bytes_rx": 0,
+                            "tcp_rtt_us": 0, "tcp_retrans": 0, "tls_handshake_ms": call_elapsed_ms,
+                            "error": (res.stderr.strip() or f"live client exited with code {res.returncode}"),
+                        }
+                    if not m.get("ok"):
+                        log(f"LIVE FAILURE [{pol} step {step}]: {m.get('error', 'unknown error')} ({m.get('ttfa_ms', 0)} ms)")
                 else:
                     # Empirical cost model (R²=0.998) + realistic TCP loss/retrans noise
                     t_full, t_res = ctrl._predict_costs(rtt, loss, bw)
@@ -175,26 +182,29 @@ def run_simulation_job(job_id, cfg):
                     time.sleep(0.045)  # Smooth visual progress pacing
 
                 ctrl.ctx.update(m)
-                if m["session_reused"] and age_before >= hard_h:
-                    violations += 1
-                if not m["session_reused"]:
-                    state.fresh_hybrid_age_sec = 0.0
-                    fresh_count += 1
-                if m.get("ticket_received"):
-                    state.has_usable_ticket = True
-                    state.ticket_origin_group = "X25519MLKEM768"
-                    state.ticket_age_sec = 0.0
-                    state.ticket_lifetime_sec = float(m.get("ticket_lifetime_sec", 300.0))
+                if m.get("ok"):
+                    if m.get("session_reused") and age_before >= hard_h:
+                        violations += 1
+                    if not m.get("session_reused") and m.get("negotiated_group") == "X25519MLKEM768":
+                        state.fresh_hybrid_age_sec = 0.0
+                        fresh_count += 1
+                    if m.get("ticket_received"):
+                        state.has_usable_ticket = True
+                        state.ticket_origin_group = "X25519MLKEM768"
+                        state.ticket_peer_id = "pqtls-server"
+                        state.ticket_age_sec = 0.0
+                        state.ticket_lifetime_sec = float(m.get("ticket_lifetime_sec", 300.0))
 
-                total_bytes += int(m["tls_bytes_tx"]) + int(m["tls_bytes_rx"])
-                if step > 0:
-                    ttfas.append(round(float(m["ttfa_ms"]) + dec.decision_time_ms, 2))
+                total_bytes += int(m.get("tls_bytes_tx", 0)) + int(m.get("tls_bytes_rx", 0))
+                if step > 0 and m.get("ok"):
+                    ttfas.append(round(float(m.get("ttfa_ms", 0.0)) + dec.decision_time_ms, 2))
                 if pol == "P":
                     step_trace_p.append({
-                        "step": step, "net": net_lbl, "action": dec.action,
-                        "reason": dec.reason, "ttfa_ms": round(float(m["ttfa_ms"]), 2),
+                        "step": step, "net": net_lbl, "action": dec.action if m.get("ok") else f"{dec.action} (FAILED)",
+                        "reason": dec.reason if m.get("ok") else f"ERROR: {m.get('error', 'failed')}",
+                        "ttfa_ms": round(float(m.get("ttfa_ms", 0.0)), 2),
                         "age_before": round(age_before, 1),
-                        "bytes": int(m["tls_bytes_tx"]) + int(m["tls_bytes_rx"]),
+                        "bytes": int(m.get("tls_bytes_tx", 0)) + int(m.get("tls_bytes_rx", 0)),
                     })
 
                 done_steps += 1
@@ -250,13 +260,19 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/overview":
-            sec = json.loads((ROOT / "results/security_compliance.json").read_text(encoding="utf-8")) if (ROOT / "results/security_compliance.json").exists() else []
-            model = json.loads((ROOT / "controller/frozen_model.json").read_text(encoding="utf-8")) if (ROOT / "controller/frozen_model.json").exists() else {}
+            sec_p = ROOT / "results_v2/security_compliance.json"
+            if not sec_p.exists():
+                sec_p = ROOT / "results/security_compliance.json"
+            mod_p = ROOT / "controller/frozen_model_v2.json"
+            if not mod_p.exists():
+                mod_p = ROOT / "controller/frozen_model.json"
+            sec = json.loads(sec_p.read_text(encoding="utf-8")) if sec_p.exists() else []
+            model = json.loads(mod_p.read_text(encoding="utf-8")) if mod_p.exists() else {}
             self._send_json({
                 "vm_ssh_online": check_vm_ssh(),
-                "phase_a": read_csv_rows("analysis/outputs/phase_a_summary.csv"),
-                "phase_b": read_csv_rows("analysis/outputs/phase_b_sensitivity.csv"),
-                "phase_c": read_csv_rows("analysis/outputs/phase_c_summary.csv"),
+                "phase_a": read_csv_rows("analysis/outputs_v2/phase_a_summary.csv") or read_csv_rows("analysis/outputs/phase_a_summary.csv"),
+                "phase_b": read_csv_rows("analysis/outputs_v2/phase_b_sensitivity.csv") or read_csv_rows("analysis/outputs/phase_b_sensitivity.csv"),
+                "phase_c": read_csv_rows("analysis/outputs_v2/phase_c_summary.csv") or read_csv_rows("analysis/outputs/phase_c_summary.csv"),
                 "security_audit": sec,
                 "frozen_model": model,
             })

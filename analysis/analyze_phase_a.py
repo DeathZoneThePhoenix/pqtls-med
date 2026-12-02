@@ -11,8 +11,8 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-INPUT_CSV = Path("results/phase_a_baseline.csv")
-OUT_DIR = Path("analysis/outputs")
+INPUT_CSV = Path("results_v2/phase_a_baseline.csv")
+OUT_DIR = Path("analysis/outputs_v2")
 
 
 def percentile(vals, p):
@@ -117,7 +117,7 @@ def main():
 
     summary_rows = []
     workloads = ["W1", "W2"]
-    networks = ["N1", "N2", "N3", "N4"]
+    networks = sorted({r["network"] for r in rows})
     groups_alg = ["X25519", "X25519MLKEM768"]
     modes = ["full", "resume"]
 

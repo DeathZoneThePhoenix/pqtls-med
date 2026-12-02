@@ -20,7 +20,9 @@ WORKLOADS = {
     "W1": {"container": "pqtls-w1", "payload_bytes": 256},
     "W2": {"container": "pqtls-w2", "payload_bytes": 1024},
 }
-NETWORKS = ["N1", "N2", "N3", "N4"]
+# Matched static network conditions: Favorable (N1), Neutral/Moderate (N2), Unfavorable/Impaired (N3)
+# Every (full, resume) pair is strictly evaluated under the IDENTICAL applied network condition.
+NETWORKS = ["N1", "N2", "N3"]
 GROUPS = ["X25519", "X25519MLKEM768"]
 TICKET_PATH = "/tmp/phase_a_ticket.pem"
 
@@ -28,8 +30,8 @@ CSV_FIELDS = [
     "pair_id", "seed", "workload", "network", "net_applied",
     "origin_group", "attempt_mode", "timestamp_utc",
     "ok", "requested_groups", "negotiated_group", "cipher", "psk_mode",
-    "payload_bytes", "ticket_presented", "session_reused",
-    "ticket_received", "ticket_lifetime_sec", "ack_received",
+    "payload_bytes", "ticket_presented", "ticket_identity_mismatch", "verify_host",
+    "session_reused", "ticket_received", "ticket_lifetime_sec", "ack_received",
     "tcp_connect_ms", "tls_handshake_ms", "app_exchange_ms", "ttfa_ms",
     "tls_bytes_tx", "tls_bytes_rx", "tcp_retrans", "tcp_rtt_us",
     "cpu_user_ms", "cpu_sys_ms", "cpu_total_ms", "peak_rss_kb", "error",
@@ -59,7 +61,9 @@ def run_client(container, group, payload_bytes, ticket_in="", ticket_out=""):
     if ticket_out:
         cmd += ["--ticket-out", ticket_out]
 
+    t_call0 = time.monotonic()
     res = run_cmd(cmd)
+    call_elapsed_ms = round((time.monotonic() - t_call0) * 1000.0, 3)
     out = res.stdout.strip()
     if out:
         try:
@@ -69,10 +73,11 @@ def run_client(container, group, payload_bytes, ticket_in="", ticket_out=""):
     return {
         "ok": False, "requested_groups": group, "negotiated_group": "none",
         "cipher": "none", "psk_mode": "psk_ke", "payload_bytes": payload_bytes,
-        "ticket_presented": bool(ticket_in), "session_reused": False,
+        "ticket_presented": bool(ticket_in), "ticket_identity_mismatch": False,
+        "verify_host": "pqtls-server", "session_reused": False,
         "ticket_received": False, "ticket_lifetime_sec": 0, "ack_received": False,
-        "tcp_connect_ms": 0.0, "tls_handshake_ms": 0.0, "app_exchange_ms": 0.0,
-        "ttfa_ms": 0.0, "tls_bytes_tx": 0, "tls_bytes_rx": 0, "tcp_retrans": 0,
+        "tcp_connect_ms": call_elapsed_ms, "tls_handshake_ms": 0.0, "app_exchange_ms": 0.0,
+        "ttfa_ms": call_elapsed_ms, "tls_bytes_tx": 0, "tls_bytes_rx": 0, "tcp_retrans": 0,
         "tcp_rtt_us": 0, "cpu_user_ms": 0.0, "cpu_sys_ms": 0.0, "cpu_total_ms": 0.0,
         "peak_rss_kb": 0, "error": (res.stderr.strip() or "no client output"),
     }
@@ -81,7 +86,7 @@ def run_client(container, group, payload_bytes, ticket_in="", ticket_out=""):
 def main():
     parser = argparse.ArgumentParser(description="Run PQTLS-Med Phase A benchmark (D1)")
     parser.add_argument("--seeds", type=int, default=20, help="Seeded pairs per cell (default: 20)")
-    parser.add_argument("--out", default="results/phase_a_baseline.csv", help="Output CSV path")
+    parser.add_argument("--out", default="results_v2/phase_a_baseline.csv", help="Output CSV path")
     args = parser.parse_args()
 
     out_path = Path(args.out)
@@ -116,12 +121,12 @@ def main():
                 container = cfg["container"]
                 payload = cfg["payload_bytes"]
 
-                # Clean slate: remove any previous ticket inside this container
-                run_cmd(["docker", "exec", container, "rm", "-f", TICKET_PATH])
+                # Clean slate: remove any previous ticket & identity metadata inside this container
+                run_cmd(["docker", "exec", container, "rm", "-f", TICKET_PATH, TICKET_PATH + ".meta"])
 
-                # N4 transitions from stable (N1) on full -> impaired (N3) on resume
-                net_full = "N1" if network == "N4" else network
-                net_resume = "N3" if network == "N4" else network
+                # Matched design: BOTH full and resumed connections execute under IDENTICAL netem conditions
+                net_full = network
+                net_resume = network
 
                 # 1) FULL handshake + capture NewSessionTicket
                 set_netem(container, net_full)

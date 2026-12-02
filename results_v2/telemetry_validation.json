@@ -1,0 +1,38 @@
+[
+  {
+    "scenario": "N1",
+    "cfg_rtt_ms": 5.0,
+    "obs_rtt_ms_mean": 10.59,
+    "raw_tcp_rtt_ms_mean": 10.55,
+    "cfg_loss_pct": 0.0,
+    "obs_loss_pct_mean": 0.0,
+    "total_tcp_retrans_10_conns": 0,
+    "cfg_bw_mbps": 20.0,
+    "obs_bw_mbps_mean": 15.29,
+    "tc_qdisc": "qdisc netem 8002: root refcnt 5 limit 1000 delay 2.5ms rate 20Mbit seed 12597108329368576390"
+  },
+  {
+    "scenario": "N2",
+    "cfg_rtt_ms": 50.0,
+    "obs_rtt_ms_mean": 53.23,
+    "raw_tcp_rtt_ms_mean": 53.4,
+    "cfg_loss_pct": 1.0,
+    "obs_loss_pct_mean": 0.0,
+    "total_tcp_retrans_10_conns": 0,
+    "cfg_bw_mbps": 5.0,
+    "obs_bw_mbps_mean": 4.36,
+    "tc_qdisc": "qdisc netem 8002: root refcnt 5 limit 1000 delay 25ms loss 0.5% rate 5Mbit seed 12597108329368576390"
+  },
+  {
+    "scenario": "N3",
+    "cfg_rtt_ms": 100.0,
+    "obs_rtt_ms_mean": 111.03,
+    "raw_tcp_rtt_ms_mean": 111.1,
+    "cfg_loss_pct": 3.0,
+    "obs_loss_pct_mean": 0.58,
+    "total_tcp_retrans_10_conns": 4,
+    "cfg_bw_mbps": 1.0,
+    "obs_bw_mbps_mean": 1.13,
+    "tc_qdisc": "qdisc netem 8002: root refcnt 5 limit 1000 delay 50ms loss 1.5% rate 1Mbit seed 12597108329368576390"
+  }
+]

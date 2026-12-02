@@ -22,11 +22,11 @@ def read_csv_rows(rel_path):
 def main():
     payload = {
         "vm_ssh_online": False,
-        "phase_a": read_csv_rows("analysis/outputs/phase_a_summary.csv"),
-        "phase_b": read_csv_rows("analysis/outputs/phase_b_sensitivity.csv"),
-        "phase_c": read_csv_rows("analysis/outputs/phase_c_summary.csv"),
-        "security_audit": json.loads((ROOT / "results/security_compliance.json").read_text(encoding="utf-8")),
-        "frozen_model": json.loads((ROOT / "controller/frozen_model.json").read_text(encoding="utf-8")),
+        "phase_a": read_csv_rows("analysis/outputs_v2/phase_a_summary.csv"),
+        "phase_b": read_csv_rows("analysis/outputs_v2/phase_b_sensitivity.csv"),
+        "phase_c": read_csv_rows("analysis/outputs_v2/phase_c_summary.csv"),
+        "security_audit": json.loads((ROOT / "results_v2/security_compliance.json").read_text(encoding="utf-8")),
+        "frozen_model": json.loads((ROOT / "controller/frozen_model_v2.json").read_text(encoding="utf-8")),
     }
 
     html = (ROOT / "dashboard/index.html").read_text(encoding="utf-8")

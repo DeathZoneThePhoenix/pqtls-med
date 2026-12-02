@@ -2,6 +2,7 @@
 #include <csignal>
 #include <cstring>
 #include <ctime>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <netdb.h>
@@ -37,6 +38,7 @@ static std::string json_escape(const std::string& s) {
 
 struct TicketCapture {
     std::string out_path;
+    std::string peer_id;
     bool received = false;
     long lifetime_sec = 0;
 };
@@ -44,13 +46,18 @@ static TicketCapture g_ticket;
 
 static int on_new_session(SSL* /*ssl*/, SSL_SESSION* sess) {
     g_ticket.received = true;
-    // FIX 1: Read the server's actual TLS 1.3 NewSessionTicket lifetime hint
+    // Read the server's actual TLS 1.3 NewSessionTicket lifetime hint
     g_ticket.lifetime_sec = static_cast<long>(SSL_SESSION_get_ticket_lifetime_hint(sess));
     if (!g_ticket.out_path.empty()) {
         BIO* bio = BIO_new_file(g_ticket.out_path.c_str(), "w");
         if (bio) {
             PEM_write_bio_SSL_SESSION(bio, sess);
             BIO_free(bio);
+            // Bind saved ticket to the authenticated server identity
+            std::ofstream meta(g_ticket.out_path + ".meta", std::ios::trunc);
+            if (meta) {
+                meta << "peer_id=" << g_ticket.peer_id << "\n";
+            }
         }
     }
     return 0;
@@ -83,11 +90,13 @@ int main(int argc, char* argv[]) {
     }
     if (verify_host.empty()) verify_host = host;
     g_ticket.out_path = ticket_out;
+    g_ticket.peer_id = verify_host;
 
     std::signal(SIGPIPE, SIG_IGN);
 
     bool ok = false;
     bool ticket_presented = false;
+    bool ticket_identity_mismatch = false;
     bool session_reused = false;
     bool ack_received = false;
     std::string negotiated_group = "none";
@@ -133,13 +142,32 @@ int main(int argc, char* argv[]) {
         SSL_CTX_set_options(ctx, SSL_OP_ALLOW_NO_DHE_KEX);
     }
 
-    // FIX 2: Pre-load any saved ticket from disk BEFORE starting the network timer
+    // Pre-load any saved ticket from disk BEFORE starting the network timer,
+    // verifying it is bound to the exact authenticated server identity (verify_host).
     SSL_SESSION* saved_session = nullptr;
     if (!ticket_in.empty()) {
-        BIO* bio = BIO_new_file(ticket_in.c_str(), "r");
-        if (bio) {
-            saved_session = PEM_read_bio_SSL_SESSION(bio, nullptr, nullptr, nullptr);
-            BIO_free(bio);
+        std::string saved_peer_id;
+        std::ifstream meta(ticket_in + ".meta");
+        if (meta) {
+            std::string line;
+            while (std::getline(meta, line)) {
+                if (line.rfind("peer_id=", 0) == 0) {
+                    saved_peer_id = line.substr(8);
+                }
+            }
+        }
+        if (saved_peer_id.empty() || saved_peer_id != verify_host) {
+            // Ticket belongs to a different server identity (or has no identity binding): refuse reuse
+            std::ifstream fcheck(ticket_in);
+            if (fcheck.good()) {
+                ticket_identity_mismatch = true;
+            }
+        } else {
+            BIO* bio = BIO_new_file(ticket_in.c_str(), "r");
+            if (bio) {
+                saved_session = PEM_read_bio_SSL_SESSION(bio, nullptr, nullptr, nullptr);
+                BIO_free(bio);
+            }
         }
     }
 
@@ -172,9 +200,12 @@ int main(int argc, char* argv[]) {
             int nodelay = 1;
             setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay));
 
-            // FIX 3: Start TTFA timer at the exact moment the TCP connection request begins
+            // Start TTFA timer at the exact moment the TCP connection request begins
             t_start = now_ms();
             if (connect(fd, res->ai_addr, res->ai_addrlen) < 0) {
+                double t_fail = now_ms();
+                tcp_connect_ms = t_fail - t_start;
+                ttfa_ms = t_fail - t_start;
                 error_msg = std::string("TCP connect failed: ") + std::strerror(errno);
                 close(fd);
                 fd = -1;
@@ -242,6 +273,9 @@ int main(int argc, char* argv[]) {
                 char drain[256];
                 while (SSL_read(ssl, drain, sizeof(drain)) > 0) {}
             } else {
+                double t_fail = now_ms();
+                app_exchange_ms = t_fail - t_app0;
+                ttfa_ms = t_fail - t_start;
                 error_msg = "SSL_write failed";
             }
 
@@ -249,7 +283,9 @@ int main(int argc, char* argv[]) {
             tls_bytes_rx = BIO_number_read(SSL_get_rbio(ssl));
             SSL_shutdown(ssl);
         } else {
-            tls_handshake_ms = now_ms() - t_hs0;
+            double t_fail = now_ms();
+            tls_handshake_ms = t_fail - t_hs0;
+            ttfa_ms = t_fail - t_start;
             unsigned long err_code = ERR_get_error();
             char err_buf[256];
             if (err_code != 0) {
@@ -291,6 +327,8 @@ int main(int argc, char* argv[]) {
               << "\"psk_mode\":\"" << json_escape(psk_mode) << "\","
               << "\"payload_bytes\":" << payload_bytes << ","
               << "\"ticket_presented\":" << (ticket_presented ? "true" : "false") << ","
+              << "\"ticket_identity_mismatch\":" << (ticket_identity_mismatch ? "true" : "false") << ","
+              << "\"verify_host\":\"" << json_escape(verify_host) << "\","
               << "\"session_reused\":" << (session_reused ? "true" : "false") << ","
               << "\"ticket_received\":" << (g_ticket.received ? "true" : "false") << ","
               << "\"ticket_lifetime_sec\":" << g_ticket.lifetime_sec << ","

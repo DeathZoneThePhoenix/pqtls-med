@@ -1,0 +1,25 @@
+=== PQTLS-Med Testbed & Environment Verification ===
+
+1. Docker Containers & Cgroup Limits:
+NAMES          IMAGE           STATUS
+pqtls-w2       pqtls-med:1.0   Up Less than a second
+pqtls-w1       pqtls-med:1.0   Up 1 second
+pqtls-server   pqtls-med:1.0   Up 1 second
+  pqtls-server: NanoCpus=0 Memory=0 | cgroup cpu.max=max 100000 | cgroup memory.max=max
+  pqtls-w1: NanoCpus=500000000 Memory=134217728 | cgroup cpu.max=50000 100000 | cgroup memory.max=134217728
+  pqtls-w2: NanoCpus=1000000000 Memory=268435456 | cgroup cpu.max=100000 100000 | cgroup memory.max=268435456
+
+2. OpenSSL Version: OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+3. Handshake & Resumption Verification:
+  Full Hybrid: ok=True group=X25519MLKEM768 reused=False tx+rx=4014B ttfa=3.047ms
+  1-RTT Resume: ok=True group=X25519MLKEM768 reused=True tx+rx=2559B ttfa=2.435ms
+  Identity Mismatch: ok=False mismatch=True presented=False failed_ttfa=52.808ms
+
+4. tc/netem Qdisc & PassiveContextEstimator Validation:
+  [N1] tc qdisc: qdisc netem 8002: root refcnt 5 limit 1000 delay 2.5ms rate 20Mbit seed 12597108329368576390
+    Configured=(5.0ms, 0.0%, 20.0Mbps) | Observed EWMA=(10.59ms, 0.0%, 15.29Mbps) | Retrans(10 conns)=0
+  [N2] tc qdisc: qdisc netem 8002: root refcnt 5 limit 1000 delay 25ms loss 0.5% rate 5Mbit seed 12597108329368576390
+    Configured=(50.0ms, 1.0%, 5.0Mbps) | Observed EWMA=(53.23ms, 0.0%, 4.36Mbps) | Retrans(10 conns)=0
+  [N3] tc qdisc: qdisc netem 8002: root refcnt 5 limit 1000 delay 50ms loss 1.5% rate 1Mbit seed 12597108329368576390
+    Configured=(100.0ms, 3.0%, 1.0Mbps) | Observed EWMA=(111.03ms, 0.58%, 1.13Mbps) | Retrans(10 conns)=4

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="530" viewBox="0 0 840 530">
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#1f2937;}</style>
+<rect width="840" height="530" fill="#ffffff"/>
+<text x="420.0" y="28" text-anchor="middle" font-size="15.5" font-weight="bold">RQ2: Full Hybrid − Resumed TTFA Savings (Δ ms) Across Single-Factor Levels</text>
+<text x="500.0" y="516" text-anchor="middle" font-size="12">Median Latency Saving: Full Hybrid − 1-RTT Resumed (ms)</text>
+<line x1="220.0" y1="56" x2="220.0" y2="475" stroke="#e5e7eb" stroke-width="1"/>
+<text x="220.0" y="491" text-anchor="middle" font-size="10.5">0.0</text>
+<line x1="332.0" y1="56" x2="332.0" y2="475" stroke="#e5e7eb" stroke-width="1"/>
+<text x="332.0" y="491" text-anchor="middle" font-size="10.5">2.0</text>
+<line x1="444.0" y1="56" x2="444.0" y2="475" stroke="#e5e7eb" stroke-width="1"/>
+<text x="444.0" y="491" text-anchor="middle" font-size="10.5">4.1</text>
+<line x1="556.0" y1="56" x2="556.0" y2="475" stroke="#e5e7eb" stroke-width="1"/>
+<text x="556.0" y="491" text-anchor="middle" font-size="10.5">6.1</text>
+<line x1="668.0" y1="56" x2="668.0" y2="475" stroke="#e5e7eb" stroke-width="1"/>
+<text x="668.0" y="491" text-anchor="middle" font-size="10.5">8.1</text>
+<line x1="780.0" y1="56" x2="780.0" y2="475" stroke="#e5e7eb" stroke-width="1"/>
+<text x="780.0" y="491" text-anchor="middle" font-size="10.5">10.2</text>
+<line x1="220" y1="56" x2="220" y2="475" stroke="#374151" stroke-width="1.5"/>
+<rect x="220" y="64.8" width="326.1" height="24.3" fill="#2563eb" rx="3"/>
+<text x="210" y="81.0" text-anchor="end" font-size="11.5">bandwidth = 1mbps</text>
+<text x="552.1" y="81.0" font-size="11" font-weight="600">+5.93 ms</text>
+<rect x="220" y="106.7" width="0.0" height="24.3" fill="#94a3b8" rx="3"/>
+<text x="210" y="122.9" text-anchor="end" font-size="11.5">bandwidth = 20mbps</text>
+<text x="226.0" y="122.9" font-size="11" font-weight="600">-0.99 ms</text>
+<rect x="220" y="148.6" width="0.0" height="24.3" fill="#94a3b8" rx="3"/>
+<text x="210" y="164.8" text-anchor="end" font-size="11.5">cpu_quota = 0.5_cpu</text>
+<text x="226.0" y="164.8" font-size="11" font-weight="600">-0.33 ms</text>
+<rect x="220" y="190.5" width="161.7" height="24.3" fill="#94a3b8" rx="3"/>
+<text x="210" y="206.7" text-anchor="end" font-size="11.5">cpu_quota = 1.0_cpu</text>
+<text x="387.7" y="206.7" font-size="11" font-weight="600">+2.94 ms</text>
+<rect x="220" y="232.4" width="114.4" height="24.3" fill="#94a3b8" rx="3"/>
+<text x="210" y="248.6" text-anchor="end" font-size="11.5">interval = 15s</text>
+<text x="340.4" y="248.6" font-size="11" font-weight="600">+2.08 ms</text>
+<rect x="220" y="274.3" width="199.6" height="24.3" fill="#94a3b8" rx="3"/>
+<text x="210" y="290.4" text-anchor="end" font-size="11.5">interval = 5s</text>
+<text x="425.6" y="290.4" font-size="11" font-weight="600">+3.63 ms</text>
+<rect x="220" y="316.2" width="0.0" height="24.3" fill="#94a3b8" rx="3"/>
+<text x="210" y="332.3" text-anchor="end" font-size="11.5">loss = 0pct</text>
+<text x="226.0" y="332.3" font-size="11" font-weight="600">-2.70 ms</text>
+<rect x="220" y="358.1" width="474.6" height="24.3" fill="#2563eb" rx="3"/>
+<text x="210" y="374.2" text-anchor="end" font-size="11.5">loss = 3pct</text>
+<text x="700.6" y="374.2" font-size="11" font-weight="600">+8.63 ms</text>
+<rect x="220" y="400.0" width="20.3" height="24.3" fill="#94a3b8" rx="3"/>
+<text x="210" y="416.1" text-anchor="end" font-size="11.5">rtt = 100ms</text>
+<text x="246.3" y="416.1" font-size="11" font-weight="600">+0.37 ms</text>
+<rect x="220" y="441.9" width="218.3" height="24.3" fill="#94a3b8" rx="3"/>
+<text x="210" y="458.0" text-anchor="end" font-size="11.5">rtt = 5ms</text>
+<text x="444.3" y="458.0" font-size="11" font-weight="600">+3.97 ms</text>
+</svg>

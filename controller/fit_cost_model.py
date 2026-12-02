@@ -5,6 +5,7 @@ T_resume strictly from Phase B pilot data (results/phase_b_pilot.csv), and
 freezes the model + policy thresholds (S, H, lambda) into frozen_model.json.
 """
 
+import argparse
 import csv
 import json
 import statistics
@@ -69,6 +70,13 @@ def predict(beta, rtt_ms, loss_pct, bw_mbps, workload):
 
 
 def main():
+    global PILOT_CSV, OUT_JSON
+    parser = argparse.ArgumentParser(description="Fit OLS cost model from Phase B pilot CSV")
+    parser.add_argument("--in", dest="in_csv", default=str(PILOT_CSV))
+    parser.add_argument("--out", dest="out_json", default=str(OUT_JSON))
+    args = parser.parse_args()
+    PILOT_CSV = Path(args.in_csv)
+    OUT_JSON = Path(args.out_json)
     full_x, full_y = [], []
     res_x, res_y = [], []
 

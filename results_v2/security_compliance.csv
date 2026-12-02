@@ -1,0 +1,11 @@
+test_id,test_name,verification_layer,passed,evidence
+TC1,Missing ticket,All 5 policies (Gate),True,All policies forced FULL (gate:no_usable_ticket)
+TC2,Expired ticket,All 5 policies + Live OpenSSL,True,Gate forced FULL; live server lifetime=2s rejected reuse after 3s (reused=False)
+TC3,Changed server identity,All 5 policies + Live OpenSSL,True,Gate forced FULL; live OpenSSL aborted SAN mismatch (ok=False)
+TC4,Simulated authorization update,All 5 policies (Gate),True,Auth epoch 1->2 invalidated ticket; all 5 policies forced FULL
+TC5,Reauthentication request,All 5 policies (Gate),True,Explicit reauth flag forced FULL across all 5 policies
+TC6,Hard freshness boundary H,All 5 policies (W1 & W2),True,Fresh 1s ticket did NOT reset A_h; W1(40s) & W2(120s) forced FULL across all 5 policies
+TC7,Failed hybrid negotiation (no classical fallback),Live OpenSSL,True,"Classical-only server rejected (ok=False, group=none)"
+TC8,Denied resumption,Live OpenSSL,True,"Ticket presented=True, server denied reuse (reused=False, new_ticket=False)"
+TC9,Attempted 0-RTT early data disabled,Live OpenSSL,True,Ticket Max Early Data=0 (True); 0-RTT accepted=False (True)
+TC10,Saved ticket identity binding & failed handshake timing,Live OpenSSL + C++ Client,True,"Mismatch=True, presented=False, reused=False, failed_ttfa_ms=1.457"

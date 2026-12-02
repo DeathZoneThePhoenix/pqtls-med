@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-RQ3 / Phase C Comparative Evaluation & Sequence-Block Bootstrap Analysis (Deliverable D3)
-Zero external dependencies — runs identically on Windows and Linux.
+RQ3 / Phase C v2 Objective Comparative Evaluation & Sequence-Block Bootstrap Analysis (Deliverable D3)
+Reports latency (Med/p95 + 95% block-bootstrap CI), bytes, CPU, Peak RSS, reliability/retries,
+fresh-hybrid frequency, controller overhead, policy violations, AND N4 impaired-window (steps 7..11) analysis.
 """
 
 import argparse
@@ -12,7 +13,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-OUT_DIR = Path("analysis/outputs")
+OUT_DIR = Path("analysis/outputs_v2")
 NETWORKS = ["N1", "N2", "N3", "N4"]
 POLICIES = ["B1", "B2", "B3", "P", "P_ablation"]
 
@@ -29,10 +30,6 @@ def percentile(vals, p):
 
 
 def seq_block_bootstrap_p95(seq_map, n_boot=2000, seed=42):
-    """
-    Sequence-block bootstrap (Proposal Section 3.6):
-    Resamples independent seeded sequences (not individual connections within a sequence).
-    """
     seq_ids = list(seq_map.keys())
     if not seq_ids:
         return (0.0, 0.0)
@@ -49,16 +46,16 @@ def seq_block_bootstrap_p95(seq_map, n_boot=2000, seed=42):
 
 
 def write_policy_svg(out_path, title, ylabel, networks, policies, matrix, colors):
-    w, h = 900, 450
-    ml, mr, mt, mb = 78, 30, 62, 85
+    w, h = 920, 460
+    ml, mr, mt, mb = 80, 30, 62, 85
     pw, ph = w - ml - mr, h - mt - mb
-    max_val = max((v for row in matrix for v in row), default=1.0) * 1.15
+    max_val = max((v for row in matrix for v in row), default=1.0) * 1.16
 
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         '<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#1f2937;}</style>',
         f'<rect width="{w}" height="{h}" fill="#ffffff"/>',
-        f'<text x="{w/2}" y="28" text-anchor="middle" font-size="16" font-weight="bold">{title}</text>',
+        f'<text x="{w/2}" y="28" text-anchor="middle" font-size="15.5" font-weight="bold">{title}</text>',
         f'<text x="20" y="{mt + ph/2}" text-anchor="middle" font-size="12" transform="rotate(-90 20 {mt + ph/2})">{ylabel}</text>',
     ]
     for i in range(6):
@@ -82,7 +79,7 @@ def write_policy_svg(out_path, title, ylabel, networks, policies, matrix, colors
             by = mt + ph - bh
             lines.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw-2:.1f}" height="{bh:.1f}" fill="{colors[si]}" rx="2"/>')
             if bh > 14:
-                lines.append(f'<text x="{bx+(bw-2)/2:.1f}" y="{by-4:.1f}" text-anchor="middle" font-size="9">{val:.1f}</text>')
+                lines.append(f'<text x="{bx+(bw-2)/2:.1f}" y="{by-4:.1f}" text-anchor="middle" font-size="8.8">{val:.1f}</text>')
         lines.append(f'<text x="{ml+gi*gw+gw/2:.1f}" y="{mt+ph+20}" text-anchor="middle" font-size="12" font-weight="600">{net}</text>')
 
     lx, ly = ml + 20, h - 22
@@ -96,26 +93,32 @@ def write_policy_svg(out_path, title, ylabel, networks, policies, matrix, colors
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Analyze Phase C comparative evaluation dataset (D3)")
-    parser.add_argument("--input", default="results/phase_c_eval.csv")
+    parser = argparse.ArgumentParser(description="Analyze Phase C v2 comparative evaluation dataset (D3)")
+    parser.add_argument("--input", default="results_v2/phase_c_eval.csv")
     args = parser.parse_args()
 
     in_path = Path(args.input)
     if not in_path.exists():
-        print(f"[Phase C Analysis] Input not found: {in_path} (run harness/run_phase_c.py in VM first)")
+        print(f"[Phase C v2 Analysis] Input not found: {in_path}")
         return
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rows = list(csv.DictReader(in_path.open(newline="", encoding="utf-8")))
 
-    # Group by (network, policy) and track per-sequence aggregates
     seq_ttfa = defaultdict(lambda: defaultdict(list))
     seq_bytes = defaultdict(lambda: defaultdict(int))
     seq_cpu = defaultdict(lambda: defaultdict(float))
+    seq_rss = defaultdict(lambda: defaultdict(int))
     seq_fresh = defaultdict(lambda: defaultdict(int))
     ok_counts = defaultdict(lambda: [0, 0])
+    retry_counts = defaultdict(int)
+    failed_att_counts = defaultdict(int)
     viol_counts = defaultdict(int)
     dec_times = defaultdict(list)
+
+    # N4 impaired-window (steps 7..11) focused tracking
+    n4_imp_ttfa = defaultdict(lambda: defaultdict(list))
+    n4_imp_fresh = defaultdict(lambda: defaultdict(int))
 
     for r in rows:
         net, pol = r["network"], r["policy"]
@@ -127,17 +130,27 @@ def main():
 
         seq_bytes[(net, pol)][sid] += int(r["tls_bytes_tx"]) + int(r["tls_bytes_rx"])
         seq_cpu[(net, pol)][sid] += float(r["cpu_total_ms"])
-        if ok and not reused and r["negotiated_group"] == "X25519MLKEM768":
+        seq_rss[(net, pol)][sid] = max(seq_rss[(net, pol)][sid], int(r["peak_rss_kb"]))
+        is_fresh = ok and (not reused) and (r["negotiated_group"] == "X25519MLKEM768")
+        if is_fresh:
             seq_fresh[(net, pol)][sid] += 1
 
         if step > 0:
             ok_counts[(net, pol)][1] += 1
+            retry_counts[(net, pol)] += int(r.get("retries", 0))
+            failed_att_counts[(net, pol)] += int(r.get("failed_attempts", 0))
             if ok:
                 ok_counts[(net, pol)][0] += 1
                 seq_ttfa[(net, pol)][sid].append(float(r["total_ttfa_ms"]))
             if viol:
                 viol_counts[(net, pol)] += 1
             dec_times[(net, pol)].append(float(r["decision_time_ms"]))
+
+            if net == "N4" and 7 <= step <= 11:
+                if ok:
+                    n4_imp_ttfa[pol][sid].append(float(r["total_ttfa_ms"]))
+                if is_fresh:
+                    n4_imp_fresh[pol][sid] += 1
 
     summary = []
     for net in NETWORKS:
@@ -149,6 +162,7 @@ def main():
             med = statistics.median(all_t) if all_t else 0.0
             avg_b = statistics.mean(seq_bytes[k].values()) if seq_bytes[k] else 0.0
             avg_cpu = statistics.mean(seq_cpu[k].values()) if seq_cpu[k] else 0.0
+            avg_rss = statistics.mean(seq_rss[k].values()) if seq_rss[k] else 0.0
             avg_f = statistics.mean(seq_fresh[k].values()) if seq_fresh[k] else 0.0
             ok_c, tot_c = ok_counts[k]
             ok_pct = (100.0 * ok_c / tot_c) if tot_c else 0.0
@@ -161,8 +175,11 @@ def main():
                 "p95_ci95_hi": round(ci_hi, 2),
                 "mean_seq_bytes": round(avg_b, 0),
                 "mean_seq_cpu_ms": round(avg_cpu, 2),
+                "mean_peak_rss_kb": round(avg_rss, 0),
                 "mean_fresh_hybrids_per_seq": round(avg_f, 2),
                 "mean_decision_ms": round(avg_dt, 4),
+                "retries": retry_counts[k],
+                "failed_attempts": failed_att_counts[k],
                 "ok_pct": round(ok_pct, 2),
                 "policy_violations": viol_counts[k],
             })
@@ -174,32 +191,60 @@ def main():
         writer.writerows(summary)
 
     md = [
-        "# Phase C (O3 / RQ3) Comparative Evaluation Report — Deliverable D3",
+        "# Phase C v2 (O3 / RQ3) Objective Comparative Evaluation Report — Deliverable D3",
         "",
-        f"Source dataset: `{in_path}` (**{len(rows)}** total TLS connections; reconnect steps 1..10 analyzed with sequence-block bootstrap 95% CIs).",
+        f"Source dataset: `{in_path}` (**{len(rows)}** total TLS steps across 800 seeded sequences; reconnect steps 1..12 analyzed with 2,000-iteration sequence-block bootstrap 95% CIs).",
         "",
-        "| Network | Policy | Med TTFA (ms) | p95 TTFA (ms) | p95 95% Block-Bootstrap CI | Seq Bytes | Seq CPU (ms) | Fresh Hybrids/Seq | Decision (ms) | OK % | Violations |",
-        "| :--- | :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "## 1. Full Policy Comparison Across N1–N4",
+        "",
+        "| Net | Policy | Med TTFA (ms) | p95 TTFA (ms) | p95 95% Block-Bootstrap CI | Seq Bytes | Seq CPU (ms) | Peak RSS (KB) | Fresh/Seq | Retries | OK % | Viol |",
+        "| :--- | :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for s in summary:
         md.append(
             f"| {s['network']} | **{s['policy']}** | {s['med_ttfa_ms']:.2f} | {s['p95_ttfa_ms']:.2f} | "
             f"[{s['p95_ci95_lo']:.2f}, {s['p95_ci95_hi']:.2f}] | {s['mean_seq_bytes']:.0f} | "
-            f"{s['mean_seq_cpu_ms']:.1f} | {s['mean_fresh_hybrids_per_seq']:.2f} | "
-            f"{s['mean_decision_ms']:.4f} | {s['ok_pct']:.2f}% | {s['policy_violations']} |"
+            f"{s['mean_seq_cpu_ms']:.1f} | {s['mean_peak_rss_kb']:.0f} | {s['mean_fresh_hybrids_per_seq']:.2f} | "
+            f"{s['retries']} | {s['ok_pct']:.2f}% | {s['policy_violations']} |"
         )
+
+    md += [
+        "",
+        "## 2. Redesigned N4 Impaired-Window Analysis (Steps 7..11 Under Impaired N3)",
+        "",
+        "Tests whether proactive refresh during favorable `N1` (Steps 0..6) avoids costly mandatory full handshakes during impaired `N3` (Steps 7..11):",
+        "",
+        "| Policy | Impaired-Window Med TTFA (ms) | Impaired-Window p95 TTFA (ms) | p95 95% CI | Avg FULL Handshakes Inside Impaired N3 Window |",
+        "| :--- | ---: | ---: | :--- | ---: |",
+    ]
+    for pol in POLICIES:
+        vals = [v for ls in n4_imp_ttfa[pol].values() for v in ls]
+        ci_lo, ci_hi = seq_block_bootstrap_p95(n4_imp_ttfa[pol])
+        n_seqs = len(seq_bytes[("N4", pol)])
+        avg_imp_f = sum(n4_imp_fresh[pol].values()) / max(n_seqs, 1)
+        md.append(
+            f"| **{pol}** | {statistics.median(vals) if vals else 0.0:.2f} | {percentile(vals, 95):.2f} | "
+            f"[{ci_lo:.2f}, {ci_hi:.2f}] | {avg_imp_f:.2f} |"
+        )
+
     (OUT_DIR / "phase_c_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
     lookup = {(s["network"], s["policy"]): s for s in summary}
     colors = ["#ef4444", "#f59e0b", "#64748b", "#10b981", "#6366f1"]
     mat_p95 = [[lookup[(n, p)]["p95_ttfa_ms"] for p in POLICIES] for n in NETWORKS]
+    mat_bytes = [[lookup[(n, p)]["mean_seq_bytes"] for p in POLICIES] for n in NETWORKS]
     write_policy_svg(
         OUT_DIR / "fig_rq3_p95_ttfa.svg",
-        "RQ3: p95 Time-to-First-Ack (TTFA) Across Hybrid Session Policies",
+        "RQ3 (v2): p95 Time-to-First-Ack (TTFA) Across Hybrid Session Policies",
         "p95 TTFA (ms)", NETWORKS, POLICIES, mat_p95, colors,
     )
+    write_policy_svg(
+        OUT_DIR / "fig_rq3_seq_bytes.svg",
+        "RQ3 (v2): Mean Total TLS Bytes per Sequence (13 Connections)",
+        "TLS Bytes per Sequence (TX + RX)", NETWORKS, POLICIES, mat_bytes, colors,
+    )
 
-    print(f"[Phase C Analysis] Wrote {out_csv}, phase_c_report.md, and fig_rq3_p95_ttfa.svg in {OUT_DIR}")
+    print(f"[Phase C v2 Analysis] Wrote {out_csv}, phase_c_report.md, and 2 SVG figures in {OUT_DIR}")
 
 
 if __name__ == "__main__":

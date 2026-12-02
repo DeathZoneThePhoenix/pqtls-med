@@ -1,0 +1,60 @@
+{
+  "feature_names": [
+    "intercept",
+    "rtt_ms",
+    "loss_pct",
+    "inv_bw_mbps",
+    "is_W2"
+  ],
+  "beta_full": [
+    8.129504,
+    3.12569,
+    0.438368,
+    34.416767,
+    -0.259407
+  ],
+  "beta_resume": [
+    6.943266,
+    3.060715,
+    0.762542,
+    29.528571,
+    2.059572
+  ],
+  "r2_full": 0.99983,
+  "r2_resume": 0.99953,
+  "lambda_ms": 13.049,
+  "ablation_fixed_context": {
+    "rtt_ms": 50.0,
+    "loss_pct": 1.0,
+    "bw_mbps": 5.0
+  },
+  "informative_factors": [
+    "rtt_ms",
+    "loss_pct",
+    "inv_bw_mbps",
+    "workload_profile"
+  ],
+  "uninformative_cost_factors": [
+    "reconnection_interval_G_sec"
+  ],
+  "policy_thresholds": {
+    "W1": {
+      "reconnect_gap_sec": 5,
+      "soft_S_sec": 20,
+      "hard_H_sec": 40
+    },
+    "W2": {
+      "reconnect_gap_sec": 15,
+      "soft_S_sec": 60,
+      "hard_H_sec": 120
+    }
+  },
+  "pilot_predicted_deltas_ms": {
+    "W1_N1": 1.756,
+    "W1_N2": 5.088,
+    "W1_N3": 11.599,
+    "W2_N1": -0.563,
+    "W2_N2": 2.769,
+    "W2_N3": 9.28
+  }
+}

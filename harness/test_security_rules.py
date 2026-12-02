@@ -235,17 +235,32 @@ def main():
     record("TC9", "Attempted 0-RTT early data disabled", "Live OpenSSL", ok9,
            f"Ticket Max Early Data=0 ({has_zero_early}); 0-RTT accepted=False ({early_not_accepted})")
 
-    # Save audit logs for Chapter 4 / Deliverable D3
-    OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
-    with OUT_CSV.open("w", newline="") as f:
+    # TC10: C++ Client Saved Ticket Server-Identity Binding & Non-Zero Failure Timing
+    m_bind = run_client(verify_host="wrong-server.local", ticket_in="/tmp/sec_ticket.pem")
+    ok10 = (
+        m_bind.get("ok") is False
+        and m_bind.get("ticket_identity_mismatch") is True
+        and m_bind.get("ticket_presented") is False
+        and m_bind.get("session_reused") is False
+        and float(m_bind.get("ttfa_ms", 0.0)) > 0.0
+    )
+    record("TC10", "Saved ticket identity binding & failed handshake timing", "Live OpenSSL + C++ Client", ok10,
+           f"Mismatch={m_bind.get('ticket_identity_mismatch')}, presented={m_bind.get('ticket_presented')}, "
+           f"reused={m_bind.get('session_reused')}, failed_ttfa_ms={m_bind.get('ttfa_ms')}")
+
+    # Save audit logs to results_v2 (keeping results_v1_original untouched)
+    out_csv_v2 = Path("results_v2/security_compliance.csv")
+    out_json_v2 = Path("results_v2/security_compliance.json")
+    out_csv_v2.parent.mkdir(parents=True, exist_ok=True)
+    with out_csv_v2.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=["test_id", "test_name", "verification_layer", "passed", "evidence"])
         writer.writeheader()
         writer.writerows(results)
-    OUT_JSON.write_text(json.dumps(results, indent=2) + "\n")
+    out_json_v2.write_text(json.dumps(results, indent=2) + "\n")
 
     passed_count = sum(1 for r in results if r["passed"])
     print(f"\n=== Security Suite Complete: {passed_count}/{len(results)} PASSED ===")
-    print(f"Saved audit logs to: {OUT_CSV} and {OUT_JSON}")
+    print(f"Saved audit logs to: {out_csv_v2} and {out_json_v2}")
     if passed_count != len(results):
         sys.exit(1)
 
