@@ -111,6 +111,8 @@ def main():
     seq_rss = defaultdict(lambda: defaultdict(int))
     seq_fresh = defaultdict(lambda: defaultdict(int))
     ok_counts = defaultdict(lambda: [0, 0])
+    first_ok_counts = defaultdict(lambda: [0, 0])
+    ah_vals = defaultdict(list)
     retry_counts = defaultdict(int)
     failed_att_counts = defaultdict(int)
     viol_counts = defaultdict(int)
@@ -137,8 +139,13 @@ def main():
 
         if step > 0:
             ok_counts[(net, pol)][1] += 1
-            retry_counts[(net, pol)] += int(r.get("retries", 0))
+            first_ok_counts[(net, pol)][1] += 1
+            r_cnt = int(r.get("retries", 0))
+            retry_counts[(net, pol)] += r_cnt
             failed_att_counts[(net, pol)] += int(r.get("failed_attempts", 0))
+            if ok and r_cnt == 0:
+                first_ok_counts[(net, pol)][0] += 1
+            ah_vals[(net, pol)].append(float(r.get("fresh_hybrid_age_before_sec", 0.0)))
             if ok:
                 ok_counts[(net, pol)][0] += 1
                 seq_ttfa[(net, pol)][sid].append(float(r["total_ttfa_ms"]))
@@ -166,6 +173,10 @@ def main():
             avg_f = statistics.mean(seq_fresh[k].values()) if seq_fresh[k] else 0.0
             ok_c, tot_c = ok_counts[k]
             ok_pct = (100.0 * ok_c / tot_c) if tot_c else 0.0
+            fok_c, ftot_c = first_ok_counts[k]
+            first_ok_pct = (100.0 * fok_c / ftot_c) if ftot_c else 0.0
+            mean_ah = statistics.mean(ah_vals[k]) if ah_vals[k] else 0.0
+            max_ah = max(ah_vals[k]) if ah_vals[k] else 0.0
             avg_dt = statistics.mean(dec_times[k]) if dec_times[k] else 0.0
             summary.append({
                 "network": net, "policy": pol,
@@ -177,9 +188,12 @@ def main():
                 "mean_seq_cpu_ms": round(avg_cpu, 2),
                 "mean_peak_rss_kb": round(avg_rss, 0),
                 "mean_fresh_hybrids_per_seq": round(avg_f, 2),
+                "mean_ah_sec": round(mean_ah, 2),
+                "max_ah_sec": round(max_ah, 2),
                 "mean_decision_ms": round(avg_dt, 4),
                 "retries": retry_counts[k],
                 "failed_attempts": failed_att_counts[k],
+                "first_attempt_ok_pct": round(first_ok_pct, 2),
                 "ok_pct": round(ok_pct, 2),
                 "policy_violations": viol_counts[k],
             })
@@ -197,15 +211,15 @@ def main():
         "",
         "## 1. Full Policy Comparison Across N1–N4",
         "",
-        "| Net | Policy | Med TTFA (ms) | p95 TTFA (ms) | p95 95% Block-Bootstrap CI | Seq Bytes | Seq CPU (ms) | Peak RSS (KB) | Fresh/Seq | Retries | OK % | Viol |",
-        "| :--- | :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Net | Policy | Med TTFA (ms) | p95 TTFA (ms) | p95 95% Block-Bootstrap CI | Seq Bytes | Seq CPU (ms) | Peak RSS (KB) | Fresh/Seq | Mean A_h (s) | 1st-Try OK% | Final OK% | Retries | Viol |",
+        "| :--- | :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for s in summary:
         md.append(
             f"| {s['network']} | **{s['policy']}** | {s['med_ttfa_ms']:.2f} | {s['p95_ttfa_ms']:.2f} | "
             f"[{s['p95_ci95_lo']:.2f}, {s['p95_ci95_hi']:.2f}] | {s['mean_seq_bytes']:.0f} | "
             f"{s['mean_seq_cpu_ms']:.1f} | {s['mean_peak_rss_kb']:.0f} | {s['mean_fresh_hybrids_per_seq']:.2f} | "
-            f"{s['retries']} | {s['ok_pct']:.2f}% | {s['policy_violations']} |"
+            f"{s['mean_ah_sec']:.1f} | {s['first_attempt_ok_pct']:.2f}% | {s['ok_pct']:.2f}% | {s['retries']} | {s['policy_violations']} |"
         )
 
     md += [
@@ -227,9 +241,29 @@ def main():
             f"[{ci_lo:.2f}, {ci_hi:.2f}] | {avg_imp_f:.2f} |"
         )
 
-    (OUT_DIR / "phase_c_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-
     lookup = {(s["network"], s["policy"]): s for s in summary}
+
+    md += [
+        "",
+        "## 3. Direct Paired Comparison: PQTLS-Med (P) vs. B2 (Fixed-Interval) and B3 (Max-Resumption)",
+        "",
+        "| Net | P vs B2 p95 Δ (ms / %) | P vs B3 p95 Δ (ms / %) | P vs B2 Bytes Δ | P vs B3 Bytes Δ | P vs B2 Fresh/Seq | P vs B3 Fresh/Seq |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for net in NETWORKS:
+        p, b2, b3 = lookup[(net, "P")], lookup[(net, "B2")], lookup[(net, "B3")]
+        d_b2 = p["p95_ttfa_ms"] - b2["p95_ttfa_ms"]
+        d_b2p = 100.0 * d_b2 / b2["p95_ttfa_ms"] if b2["p95_ttfa_ms"] else 0.0
+        d_b3 = p["p95_ttfa_ms"] - b3["p95_ttfa_ms"]
+        d_b3p = 100.0 * d_b3 / b3["p95_ttfa_ms"] if b3["p95_ttfa_ms"] else 0.0
+        md.append(
+            f"| {net} | {d_b2:+.2f} ({d_b2p:+.1f}%) | {d_b3:+.2f} ({d_b3p:+.1f}%) | "
+            f"{p['mean_seq_bytes']-b2['mean_seq_bytes']:+.0f} B | {p['mean_seq_bytes']-b3['mean_seq_bytes']:+.0f} B | "
+            f"{p['mean_fresh_hybrids_per_seq']-b2['mean_fresh_hybrids_per_seq']:+.2f} | "
+            f"{p['mean_fresh_hybrids_per_seq']-b3['mean_fresh_hybrids_per_seq']:+.2f} |"
+        )
+
+    (OUT_DIR / "phase_c_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     colors = ["#ef4444", "#f59e0b", "#64748b", "#10b981", "#6366f1"]
     mat_p95 = [[lookup[(n, p)]["p95_ttfa_ms"] for p in POLICIES] for n in NETWORKS]
     mat_bytes = [[lookup[(n, p)]["mean_seq_bytes"] for p in POLICIES] for n in NETWORKS]

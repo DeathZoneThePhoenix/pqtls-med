@@ -84,6 +84,7 @@
 <main>
   <!-- TAB 1: EMPIRICAL RESULTS -->
   <section id="tab-overview" class="tab-panel active">
+    <div class="notice"><b>DATA SOURCE: RECORDED EMPIRICAL DOCKER MEASUREMENTS (v2.0.0)</b> — All tables and bars below are computed directly from real OpenSSL 3.5.5 Docker connections logged in <code>results_v2/</code> (original v1 data preserved separately in <code>results_v1_original/</code>).</div>
     <div class="kpis">
       <div class="kpi"><div class="lbl">Total TLS Connections (v2)</div><div class="val">11,200</div><div class="note">480 Ph-A · 320 Ph-B · 10,400 Ph-C</div></div>
       <div class="kpi"><div class="lbl">Phase C Reliability</div><div class="val">100.00%</div><div class="note">0 policy violations across 800 seqs</div></div>
@@ -192,7 +193,8 @@
   <!-- TAB 3: CUSTOM SYNTHETIC WORKLOAD RUNNER -->
   <section id="tab-simulator" class="tab-panel">
     <div class="notice">
-      <b>Scope & Cgroup Quota Clarification (Proposal Section 1.5):</b> This runner configures <b>synthetic workload & network emulation profiles</b> (payload size, reconnection interval, RTT/loss/bandwidth, S/H thresholds). Container cgroup resource caps (0.5 / 1.0 CPU, 128 / 256 MB RAM) represent <b>software execution-time quotas</b> rather than microcontroller hardware instruction set (ISA) limitations or physical battery consumption.
+      <b>DATA SOURCE: INTERACTIVE SIMULATION OR LIVE DOCKER TLS</b> — Offline mode executes a <b>simulated demonstration</b> using frozen pilot model v2 (R²=0.9998); Live VM mode executes <b>real OpenSSL 3.5.5 Docker TLS connections</b> and reports any failure honestly as <code>FAILED</code> (never fabricated).<br>
+      <b>Scope &amp; Cgroup Quota Clarification (Proposal Section 1.5):</b> Container cgroup resource caps (0.5 / 1.0 CPU, 128 / 256 MB RAM) represent <b>software execution-time quotas</b> rather than microcontroller hardware ISA limitations or physical battery consumption.
     </div>
     <div class="grid-2">
       <div class="card">

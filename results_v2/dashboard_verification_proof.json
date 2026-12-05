@@ -1,0 +1,36 @@
+{
+  "verified_at_utc": "2026-12-05T13:34:03Z",
+  "playground_n3_resume_decision": {
+    "action": "RESUME",
+    "reason": "policy:P_score_favors_resume",
+    "gate_triggered": false,
+    "score_full": 365.74,
+    "score_resume": 355.58,
+    "t_full": 365.74,
+    "t_resume": 349.78,
+    "penalty": 5.8,
+    "decision_time_ms": 0.0189,
+    "soft_s": 20.0,
+    "hard_h": 40.0
+  },
+  "playground_peer_mismatch_override": {
+    "action": "FULL",
+    "reason": "gate:peer_identity_changed",
+    "gate_triggered": true,
+    "score_full": 365.74,
+    "score_resume": 349.78,
+    "t_full": 365.74,
+    "t_resume": 349.78,
+    "penalty": 0.0,
+    "decision_time_ms": 0.0023,
+    "soft_s": 20.0,
+    "hard_h": 40.0
+  },
+  "live_sim_status_log": [
+    "[21:34:03] VM SSH (127.0.0.1:2222) not reachable \u2014 switching cleanly to Offline Empirical Model Mode.",
+    "[21:34:03] Starting synthetic workload: payload=256B, gap=5.0s, S=20.0s, H=40.0s, net=N4, mode=OFFLINE_MODEL",
+    "[21:34:03] Evaluating policy P (1 origin + 10 reconnects)...",
+    "[21:34:03] Simulation complete! All policies verified with 0 security violations."
+  ],
+  "live_sim_mode_reported": "OFFLINE_MODEL"
+}
