@@ -1,0 +1,12 @@
+step,wall_elapsed_sec,real_ah_before_sec,real_at_before_sec,action_chosen,decision_reason,ok,session_reused,ticket_received,ticket_saved,ticket_lifetime_sec,ttfa_ms
+0,0.0,0.0,0.0,FULL,gate:no_usable_ticket,True,False,True,True,2,22.307
+1,1.124,1.005,1.005,RESUME,policy:P_score_favors_resume,True,True,True,True,2,25.84
+2,2.263,2.144,1.0,RESUME,policy:P_score_favors_resume,True,True,True,True,2,22.969
+3,3.454,3.335,1.062,RESUME,policy:P_score_favors_resume,True,False,True,True,2,22.37
+4,4.602,1.012,1.012,RESUME,policy:P_score_favors_resume,True,True,True,True,2,97.556
+5,5.819,2.228,1.005,RESUME,policy:P_score_favors_resume,True,True,True,True,2,19.857
+6,6.933,3.342,1.0,RESUME,policy:P_score_favors_resume,True,True,True,True,2,22.262
+7,8.053,4.462,1.0,FULL,policy:P_score_favors_full,True,False,True,True,2,64.505
+8,9.23,1.003,1.003,RESUME,policy:P_score_favors_resume,False,False,False,False,0,6.012
+9,10.355,2.128,2.128,FULL,gate:ticket_expired,False,False,False,False,0,5.811
+10,11.455,3.228,3.228,FULL,gate:ticket_expired,False,False,False,False,0,6.29

@@ -13,7 +13,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-OUT_DIR = Path("analysis/outputs_v2")
+OUT_DIR = Path("analysis/outputs_v3")
 NETWORKS = ["N1", "N2", "N3", "N4"]
 POLICIES = ["B1", "B2", "B3", "P", "P_ablation"]
 
@@ -43,6 +43,31 @@ def seq_block_bootstrap_p95(seq_map, n_boot=2000, seed=42):
         if pooled:
             boots.append(percentile(pooled, 95))
     return (percentile(boots, 2.5), percentile(boots, 97.5)) if boots else (0.0, 0.0)
+
+
+def paired_seed_block_bootstrap_p95_diff(seed_map_a, seed_map_b, n_boot=2000, seed=42):
+    """
+    V2-07: Paired seed-block bootstrap 95% CI for p95(A) - p95(B).
+    Resamples shared (workload, seed) block keys jointly for both policies.
+    """
+    keys = sorted(set(seed_map_a.keys()) & set(seed_map_b.keys()))
+    if not keys:
+        return (0.0, 0.0, 0.0)
+    obs_a = [v for k in keys for v in seed_map_a[k]]
+    obs_b = [v for k in keys for v in seed_map_b[k]]
+    obs_diff = percentile(obs_a, 95) - percentile(obs_b, 95)
+    rng = random.Random(seed)
+    n = len(keys)
+    diffs = []
+    for _ in range(n_boot):
+        pa, pb = [], []
+        for _ in range(n):
+            k = keys[rng.randrange(n)]
+            pa.extend(seed_map_a[k])
+            pb.extend(seed_map_b[k])
+        if pa and pb:
+            diffs.append(percentile(pa, 95) - percentile(pb, 95))
+    return (obs_diff, percentile(diffs, 2.5), percentile(diffs, 97.5)) if diffs else (obs_diff, 0.0, 0.0)
 
 
 def write_policy_svg(out_path, title, ylabel, networks, policies, matrix, colors):
@@ -93,8 +118,8 @@ def write_policy_svg(out_path, title, ylabel, networks, policies, matrix, colors
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Analyze Phase C v2 comparative evaluation dataset (D3)")
-    parser.add_argument("--input", default="results_v2/phase_c_eval.csv")
+    parser = argparse.ArgumentParser(description="Analyze Phase C v3 comparative evaluation dataset (D3)")
+    parser.add_argument("--input", default="results_v3/phase_c_eval.csv")
     args = parser.parse_args()
 
     in_path = Path(args.input)
@@ -118,12 +143,18 @@ def main():
     viol_counts = defaultdict(int)
     dec_times = defaultdict(list)
 
+    # Paired (workload, seed) maps for V2-07 paired difference bootstrap CIs
+    paired_ttfa = defaultdict(lambda: defaultdict(list))
+    paired_ttfa_by_w = defaultdict(lambda: defaultdict(list))
+    paired_n4_imp = defaultdict(lambda: defaultdict(list))
+
     # N4 impaired-window (steps 7..11) focused tracking
     n4_imp_ttfa = defaultdict(lambda: defaultdict(list))
     n4_imp_fresh = defaultdict(lambda: defaultdict(int))
 
     for r in rows:
         net, pol = r["network"], r["policy"]
+        wld, sd = r["workload"], r["seed"]
         sid = r["seq_id"]
         step = int(r["step"])
         ok = r["ok"].strip().lower() == "true"
@@ -147,15 +178,20 @@ def main():
                 first_ok_counts[(net, pol)][0] += 1
             ah_vals[(net, pol)].append(float(r.get("fresh_hybrid_age_before_sec", 0.0)))
             if ok:
+                val = float(r["total_ttfa_ms"])
                 ok_counts[(net, pol)][0] += 1
-                seq_ttfa[(net, pol)][sid].append(float(r["total_ttfa_ms"]))
+                seq_ttfa[(net, pol)][sid].append(val)
+                paired_ttfa[(net, pol)][(wld, sd)].append(val)
+                paired_ttfa_by_w[(wld, net, pol)][sd].append(val)
             if viol:
                 viol_counts[(net, pol)] += 1
             dec_times[(net, pol)].append(float(r["decision_time_ms"]))
 
             if net == "N4" and 7 <= step <= 11:
                 if ok:
-                    n4_imp_ttfa[pol][sid].append(float(r["total_ttfa_ms"]))
+                    val = float(r["total_ttfa_ms"])
+                    n4_imp_ttfa[pol][sid].append(val)
+                    paired_n4_imp[pol][(wld, sd)].append(val)
                 if is_fresh:
                     n4_imp_fresh[pol][sid] += 1
 
@@ -245,23 +281,27 @@ def main():
 
     md += [
         "",
-        "## 3. Direct Paired Comparison: PQTLS-Med (P) vs. B2 (Fixed-Interval) and B3 (Max-Resumption)",
+        "## 3. Paired Seed-Block Bootstrap 95% Confidence Intervals for p95 Differences (V2-07)",
         "",
-        "| Net | P vs B2 p95 Δ (ms / %) | P vs B3 p95 Δ (ms / %) | P vs B2 Bytes Δ | P vs B3 Bytes Δ | P vs B2 Fresh/Seq | P vs B3 Fresh/Seq |",
-        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "If the 95% CI includes `0`, the observed p95 difference is **descriptive only (not statistically established at α = 0.05)**.",
+        "",
+        "| Scope | Comparison | Observed p95 Δ (ms) | Paired 95% Bootstrap CI (ms) | Statistical Status |",
+        "| :--- | :--- | ---: | :--- | :--- |",
     ]
     for net in NETWORKS:
-        p, b2, b3 = lookup[(net, "P")], lookup[(net, "B2")], lookup[(net, "B3")]
-        d_b2 = p["p95_ttfa_ms"] - b2["p95_ttfa_ms"]
-        d_b2p = 100.0 * d_b2 / b2["p95_ttfa_ms"] if b2["p95_ttfa_ms"] else 0.0
-        d_b3 = p["p95_ttfa_ms"] - b3["p95_ttfa_ms"]
-        d_b3p = 100.0 * d_b3 / b3["p95_ttfa_ms"] if b3["p95_ttfa_ms"] else 0.0
-        md.append(
-            f"| {net} | {d_b2:+.2f} ({d_b2p:+.1f}%) | {d_b3:+.2f} ({d_b3p:+.1f}%) | "
-            f"{p['mean_seq_bytes']-b2['mean_seq_bytes']:+.0f} B | {p['mean_seq_bytes']-b3['mean_seq_bytes']:+.0f} B | "
-            f"{p['mean_fresh_hybrids_per_seq']-b2['mean_fresh_hybrids_per_seq']:+.2f} | "
-            f"{p['mean_fresh_hybrids_per_seq']-b3['mean_fresh_hybrids_per_seq']:+.2f} |"
-        )
+        for comp in ("B2", "B3", "P_ablation"):
+            d, lo, hi = paired_seed_block_bootstrap_p95_diff(paired_ttfa[(net, "P")], paired_ttfa[(net, comp)])
+            stat = "Excludes 0 (Significant)" if (hi < 0 or lo > 0) else "Spans 0 (Descriptive only)"
+            md.append(f"| Combined `{net}` | `P − {comp}` | {d:+.2f} | [{lo:+.2f}, {hi:+.2f}] | {stat} |")
+    for comp in ("B2", "B3", "P_ablation"):
+        d, lo, hi = paired_seed_block_bootstrap_p95_diff(paired_n4_imp["P"], paired_n4_imp[comp])
+        stat = "Excludes 0 (Significant)" if (hi < 0 or lo > 0) else "Spans 0 (Descriptive only)"
+        md.append(f"| `N4` Impaired (Steps 7–11) | `P − {comp}` | {d:+.2f} | [{lo:+.2f}, {hi:+.2f}] | {stat} |")
+    for wld in ("W1", "W2"):
+        for comp in ("B2", "B3"):
+            d, lo, hi = paired_seed_block_bootstrap_p95_diff(paired_ttfa_by_w[(wld, "N4", "P")], paired_ttfa_by_w[(wld, "N4", comp)])
+            stat = "Excludes 0 (Significant)" if (hi < 0 or lo > 0) else "Spans 0 (Descriptive only)"
+            md.append(f"| Stratified `{wld}` `N4` | `P − {comp}` | {d:+.2f} | [{lo:+.2f}, {hi:+.2f}] | {stat} |")
 
     (OUT_DIR / "phase_c_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     colors = ["#ef4444", "#f59e0b", "#64748b", "#10b981", "#6366f1"]

@@ -40,13 +40,14 @@ RECONNECTS_PER_SEQ = 12
 
 CSV_FIELDS = [
     "seq_id", "seed", "workload", "network", "policy", "step", "net_applied",
-    "timestamp_utc", "sim_clock_sec", "action_chosen", "decision_reason",
+    "timestamp_utc", "clock_mode", "sim_clock_sec", "action_chosen", "decision_reason",
     "score_full", "score_resume", "obs_rtt_ms", "obs_loss_pct", "obs_bw_mbps",
     "decision_time_ms", "fresh_hybrid_age_before_sec", "ticket_age_before_sec",
     "failed_attempts", "retries", "first_attempt_error", "policy_violation",
     "ok", "requested_groups", "negotiated_group", "cipher", "psk_mode",
-    "payload_bytes", "ticket_presented", "ticket_identity_mismatch", "verify_host",
-    "session_reused", "ticket_received", "ticket_lifetime_sec", "ack_received",
+    "payload_bytes", "ticket_presented", "ticket_identity_mismatch", "ticket_tampered",
+    "verify_host", "session_reused", "ticket_received", "ticket_saved",
+    "ticket_lifetime_sec", "ack_received",
     "tcp_connect_ms", "tls_handshake_ms", "app_exchange_ms",
     "ttfa_ms", "total_ttfa_ms",
     "tls_bytes_tx", "tls_bytes_rx", "tcp_retrans", "tcp_rtt_us",
@@ -139,10 +140,12 @@ def percentile(values, p):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run PQTLS-Med Phase C evaluation v2 (D3)")
+    parser = argparse.ArgumentParser(description="Run PQTLS-Med Phase C evaluation v3 (D3)")
     parser.add_argument("--seeds", type=int, default=20)
-    parser.add_argument("--out", default="results_v2/phase_c_eval.csv")
+    parser.add_argument("--out", default="results_v3/phase_c_eval.csv")
     parser.add_argument("--model", default="controller/frozen_model.json")
+    parser.add_argument("--pacing", choices=["virtual", "real"], default="virtual",
+                        help="virtual=scheduled virtual-clock simulation; real=real-time sleep pacing")
     args = parser.parse_args()
 
     out_path = Path(args.out)
@@ -209,6 +212,8 @@ def main():
                         active_net[container] = target_net
 
                     if step > 0:
+                        if args.pacing == "real":
+                            time.sleep(gap_sec)
                         sim_clock_sec += gap_sec
 
                     # Consistently compute independent ages before decision
@@ -292,6 +297,7 @@ def main():
                         "seq_id": seq_id, "seed": seed, "workload": workload,
                         "network": network, "policy": policy, "step": step,
                         "net_applied": target_net, "timestamp_utc": ts_utc,
+                        "clock_mode": "real_monotonic" if args.pacing == "real" else "virtual_scheduled",
                         "sim_clock_sec": round(sim_clock_sec, 3),
                         "action_chosen": dec.action, "decision_reason": dec.reason,
                         "score_full": round(dec.score_full, 3),

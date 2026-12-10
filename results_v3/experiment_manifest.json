@@ -1,0 +1,20 @@
+{
+  "version": "v3.0.0",
+  "generated_utc": "2026-12-10T13:15:09Z",
+  "openssl_version": "OpenSSL 3.5.5 27 Jan 2026",
+  "docker_image": "pqtls-med:1.0 (ubuntu:26.04)",
+  "pinned_model_path": "controller\\frozen_model.json",
+  "pinned_model_sha256": "280c3f10b9c11e007c32b40f5153e6a750607b3b13e93cb83c5635806d636cc4",
+  "commands": {
+    "build": "sudo docker build -t pqtls-med:1.0 -f docker/Dockerfile .",
+    "start": "sudo bash harness/start_testbed.sh",
+    "security_suite": "sudo python3 harness/test_security_rules.py",
+    "realtime_clock_test": "sudo python3 harness/run_realtime_validation.py",
+    "telemetry_30_probes": "sudo python3 harness/verify_testbed_and_telemetry.py",
+    "phase_a": "sudo python3 harness/run_phase_a.py --seeds 20 --out results_v3/phase_a_baseline.csv",
+    "phase_b": "sudo python3 harness/run_phase_b_pilot.py --out results_v3/phase_b_pilot.csv",
+    "fit_model": "python3 controller/fit_cost_model.py --in results_v3/phase_b_pilot.csv --out controller/frozen_model.json",
+    "phase_c": "sudo python3 harness/run_phase_c.py --seeds 20 --model controller/frozen_model.json --out results_v3/phase_c_eval.csv",
+    "analysis": "python3 analysis/run_all_analysis.py && python3 analysis/validate_cost_model_oos.py"
+  }
+}

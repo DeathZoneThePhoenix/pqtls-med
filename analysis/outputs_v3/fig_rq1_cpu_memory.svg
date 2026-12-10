@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="380" viewBox="0 0 880 380">
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#1f2937;}</style>
+<rect width="880" height="380" fill="#ffffff"/>
+<text x="440.0" y="26" text-anchor="middle" font-size="15.5" font-weight="bold">RQ1 (v2): Mean Client CPU Time (ms) &amp; Peak Memory RSS (MB)</text>
+<text x="235.0" y="48" text-anchor="middle" font-size="12.5" font-weight="600">Mean CPU Time (ms)</text>
+<line x1="65" y1="300.0" x2="405" y2="300.0" stroke="#e5e7eb"/>
+<text x="59" y="304.0" text-anchor="end" font-size="10">0.0</text>
+<line x1="65" y1="240.0" x2="405" y2="240.0" stroke="#e5e7eb"/>
+<text x="59" y="244.0" text-anchor="end" font-size="10">17.5</text>
+<line x1="65" y1="180.0" x2="405" y2="180.0" stroke="#e5e7eb"/>
+<text x="59" y="184.0" text-anchor="end" font-size="10">35.0</text>
+<line x1="65" y1="120.0" x2="405" y2="120.0" stroke="#e5e7eb"/>
+<text x="59" y="124.0" text-anchor="end" font-size="10">52.5</text>
+<line x1="65" y1="60.0" x2="405" y2="60.0" stroke="#e5e7eb"/>
+<text x="59" y="64.0" text-anchor="end" font-size="10">70.0</text>
+<line x1="65" y1="60" x2="65" y2="300" stroke="#374151" stroke-width="1.4"/>
+<line x1="65" y1="300" x2="405" y2="300" stroke="#374151" stroke-width="1.4"/>
+<rect x="77.0" y="141.1" width="61.0" height="158.9" fill="#60a5fa" rx="3"/>
+<text x="107.5" y="136.1" text-anchor="middle" font-size="10" font-weight="600">46.35</text>
+<text x="107.5" y="316" text-anchor="middle" font-size="9.5">X25519 Full</text>
+<rect x="162.0" y="142.1" width="61.0" height="157.9" fill="#93c5fd" rx="3"/>
+<text x="192.5" y="137.1" text-anchor="middle" font-size="10" font-weight="600">46.04</text>
+<text x="192.5" y="316" text-anchor="middle" font-size="9.5">X25519 Resume</text>
+<rect x="247.0" y="145.4" width="61.0" height="154.6" fill="#2563eb" rx="3"/>
+<text x="277.5" y="140.4" text-anchor="middle" font-size="10" font-weight="600">45.08</text>
+<text x="277.5" y="316" text-anchor="middle" font-size="9.5">Hybrid Full</text>
+<rect x="332.0" y="147.0" width="61.0" height="153.0" fill="#10b981" rx="3"/>
+<text x="362.5" y="142.0" text-anchor="middle" font-size="10" font-weight="600">44.62</text>
+<text x="362.5" y="316" text-anchor="middle" font-size="9.5">Hybrid Resume</text>
+<text x="655.0" y="48" text-anchor="middle" font-size="12.5" font-weight="600">Mean Peak Memory RSS (MB)</text>
+<line x1="485" y1="300.0" x2="825" y2="300.0" stroke="#e5e7eb"/>
+<text x="479" y="304.0" text-anchor="end" font-size="10">0.0</text>
+<line x1="485" y1="240.0" x2="825" y2="240.0" stroke="#e5e7eb"/>
+<text x="479" y="244.0" text-anchor="end" font-size="10">4.0</text>
+<line x1="485" y1="180.0" x2="825" y2="180.0" stroke="#e5e7eb"/>
+<text x="479" y="184.0" text-anchor="end" font-size="10">8.0</text>
+<line x1="485" y1="120.0" x2="825" y2="120.0" stroke="#e5e7eb"/>
+<text x="479" y="124.0" text-anchor="end" font-size="10">12.0</text>
+<line x1="485" y1="60.0" x2="825" y2="60.0" stroke="#e5e7eb"/>
+<text x="479" y="64.0" text-anchor="end" font-size="10">16.0</text>
+<line x1="485" y1="60" x2="485" y2="300" stroke="#374151" stroke-width="1.4"/>
+<line x1="485" y1="300" x2="825" y2="300" stroke="#374151" stroke-width="1.4"/>
+<rect x="497.0" y="117.0" width="61.0" height="183.0" fill="#60a5fa" rx="3"/>
+<text x="527.5" y="112.0" text-anchor="middle" font-size="10" font-weight="600">12.20</text>
+<text x="527.5" y="316" text-anchor="middle" font-size="9.5">X25519 Full</text>
+<rect x="582.0" y="117.1" width="61.0" height="182.9" fill="#93c5fd" rx="3"/>
+<text x="612.5" y="112.1" text-anchor="middle" font-size="10" font-weight="600">12.19</text>
+<text x="612.5" y="316" text-anchor="middle" font-size="9.5">X25519 Resume</text>
+<rect x="667.0" y="117.4" width="61.0" height="182.6" fill="#2563eb" rx="3"/>
+<text x="697.5" y="112.4" text-anchor="middle" font-size="10" font-weight="600">12.18</text>
+<text x="697.5" y="316" text-anchor="middle" font-size="9.5">Hybrid Full</text>
+<rect x="752.0" y="117.7" width="61.0" height="182.3" fill="#10b981" rx="3"/>
+<text x="782.5" y="112.7" text-anchor="middle" font-size="10" font-weight="600">12.15</text>
+<text x="782.5" y="316" text-anchor="middle" font-size="9.5">Hybrid Resume</text>
+</svg>

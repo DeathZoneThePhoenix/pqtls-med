@@ -84,12 +84,12 @@
 <main>
   <!-- TAB 1: EMPIRICAL RESULTS -->
   <section id="tab-overview" class="tab-panel active">
-    <div class="notice"><b>DATA SOURCE: RECORDED EMPIRICAL DOCKER MEASUREMENTS (v2.0.0)</b> — All tables and bars below are computed directly from real OpenSSL 3.5.5 Docker connections logged in <code>results_v2/</code> (original v1 data preserved separately in <code>results_v1_original/</code>).</div>
+    <div class="notice"><b>DATA SOURCE: RECORDED EMPIRICAL DOCKER MEASUREMENTS (v3.0.0)</b> — All tables and bars below are computed directly from real OpenSSL 3.5.5 Docker connections logged in <code>results_v3/</code> (v1 and v2 archived separately).</div>
     <div class="kpis">
-      <div class="kpi"><div class="lbl">Total TLS Connections (v2)</div><div class="val">11,200</div><div class="note">480 Ph-A · 320 Ph-B · 10,400 Ph-C</div></div>
-      <div class="kpi"><div class="lbl">Phase C Reliability</div><div class="val">100.00%</div><div class="note">0 policy violations across 800 seqs</div></div>
-      <div class="kpi"><div class="lbl">Security Audit</div><div class="val">10 / 10</div><div class="note">TC1–TC10 passed (Gate + OpenSSL + C++)</div></div>
-      <div class="kpi"><div class="lbl">Cost Model Fit</div><div class="val">R² = 0.9998</div><div class="note">λ = 13.049 ms (frozen pilot model v2)</div></div>
+      <div class="kpi"><div class="lbl">Total TLS Connections (v3)</div><div class="val">11,200</div><div class="note">480 Ph-A · 320 Ph-B · 10,400 Ph-C</div></div>
+      <div class="kpi"><div class="lbl">Phase C Reliability</div><div class="val">100.00%</div><div class="note">0 policy violations · 0 EINPROGRESS</div></div>
+      <div class="kpi"><div class="lbl">Security Audit</div><div class="val">11 / 11</div><div class="note">TC1–TC11 passed (incl. HMAC tamper test)</div></div>
+      <div class="kpi"><div class="lbl">Cost Model Fit (HS)</div><div class="val">R² = 0.9996</div><div class="note">λ = 12.336 ms · Passive Δ MAE = 0.69 ms</div></div>
       <div class="kpi"><div class="lbl">Controller Overhead</div><div class="val">0.02 ms</div><div class="note">~20 µs passive TCP_INFO decision</div></div>
     </div>
 

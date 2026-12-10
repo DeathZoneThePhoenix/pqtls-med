@@ -7,6 +7,7 @@
 #include <openssl/ssl.h>
 #include <string>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 static void print_openssl_errors(const char* label) {
@@ -118,6 +119,13 @@ int main(int argc, char* argv[]) {
         int client_fd = accept(listen_fd, nullptr, nullptr);
         if (client_fd < 0) continue;
         ++conn_count;
+
+        // Bound per-client handshake/read/write time so stalled clients cannot hang the server (F08)
+        timeval ctv{};
+        ctv.tv_sec = 10;
+        ctv.tv_usec = 0;
+        setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, &ctv, sizeof(ctv));
+        setsockopt(client_fd, SOL_SOCKET, SO_SNDTIMEO, &ctv, sizeof(ctv));
 
         SSL* ssl = SSL_new(ctx);
         SSL_set_fd(ssl, client_fd);

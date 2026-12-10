@@ -18,32 +18,37 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Compile C++ TLS 1.3 client and server
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends g++ libssl-dev
+          g++ -std=c++17 -O2 -Wall -Wextra src/server.cpp -o /tmp/pqtls_server -lssl -lcrypto
+          g++ -std=c++17 -O2 -Wall -Wextra src/client.cpp -o /tmp/pqtls_client -lssl -lcrypto
+
       - name: Syntax check all Python modules
         run: |
           python3 -m py_compile controller/*.py harness/*.py analysis/*.py dashboard/*.py
 
-      - name: Verify PQTLS-Med adaptive controller self-test
+      - name: Verify PQTLS-Med adaptive controller self-test (pinned frozen_model.json)
         run: |
           python3 controller/pqtls_med.py
 
-      - name: Verify reproducible RQ1 / RQ2 / RQ3 analysis pipeline
+      - name: Verify reproducible RQ1 / RQ2 / RQ3 analysis & OOS validation pipeline
         run: |
           python3 analysis/run_all_analysis.py
-          test -f analysis/outputs/phase_a_report.md
-          test -f analysis/outputs/phase_b_report.md
-          test -f analysis/outputs/phase_c_report.md
+          python3 analysis/validate_cost_model_oos.py
 
-      - name: Smoke-test interactive dashboard API
+      - name: Smoke-test interactive dashboard API (11 security checks + 400 error handling)
         run: |
           python3 - << 'EOF'
-          import json, subprocess, time, urllib.request
+          import json, subprocess, time, urllib.error, urllib.request
           proc = subprocess.Popen(["python3", "dashboard/app.py", "18080"])
           time.sleep(1.5)
           try:
               html = urllib.request.urlopen("http://127.0.0.1:18080/").read().decode()
               assert "PQTLS-Med" in html
               ov = json.loads(urllib.request.urlopen("http://127.0.0.1:18080/api/overview").read())
-              assert len(ov["phase_c"]) == 20 and len(ov["security_audit"]) == 9
+              assert len(ov["phase_c"]) == 20
+              assert len(ov["security_audit"]) == 11, f"Expected 11 audit checks, got {len(ov['security_audit'])}"
               req = urllib.request.Request(
                   "http://127.0.0.1:18080/api/decide",
                   data=json.dumps({"workload": "W1", "rtt_ms": 100, "loss_pct": 3, "bw_mbps": 1, "fresh_hybrid_age_sec": 30}).encode(),
@@ -51,7 +56,19 @@ jobs:
               )
               dec = json.loads(urllib.request.urlopen(req).read())
               assert dec["action"] == "RESUME"
-              print("Dashboard CI smoke-test PASSED")
+              # Verify malformed JSON returns structured HTTP 400 (F16)
+              bad_req = urllib.request.Request(
+                  "http://127.0.0.1:18080/api/decide",
+                  data=b"{bad json",
+                  headers={"Content-Type": "application/json"},
+              )
+              got_400 = False
+              try:
+                  urllib.request.urlopen(bad_req)
+              except urllib.error.HTTPError as he:
+                  got_400 = (he.code == 400)
+              assert got_400, "Expected HTTP 400 on malformed JSON"
+              print("Dashboard CI smoke-test PASSED (11 security checks + HTTP 400 verified)")
           finally:
               proc.terminate()
               proc.wait()

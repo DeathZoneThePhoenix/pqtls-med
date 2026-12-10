@@ -10,9 +10,9 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-INPUT_CSV = Path("results_v2/phase_b_pilot.csv")
-MODEL_JSON = Path("controller/frozen_model_v2.json")
-OUT_DIR = Path("analysis/outputs_v2")
+INPUT_CSV = Path("results_v3/phase_b_pilot.csv")
+MODEL_JSON = Path("controller/frozen_model.json")
+OUT_DIR = Path("analysis/outputs_v3")
 
 
 def write_horizontal_bar_svg(out_path, title, xlabel, labels, values, colors):

@@ -15,12 +15,12 @@ def run(script, extra=None):
 def main():
     run("analysis/analyze_phase_a.py")
     run("analysis/analyze_phase_b.py")
-    if Path("results_v2/phase_c_eval.csv").exists():
+    if Path("results_v3/phase_c_eval.csv").exists():
+        run("analysis/analyze_phase_c.py", ["--input", "results_v3/phase_c_eval.csv"])
+    elif Path("results_v2/phase_c_eval.csv").exists():
         run("analysis/analyze_phase_c.py", ["--input", "results_v2/phase_c_eval.csv"])
-    elif Path("results/phase_c_eval.csv").exists():
-        run("analysis/analyze_phase_c.py", ["--input", "results/phase_c_eval.csv"])
     else:
-        print("[Info] results_v2/phase_c_eval.csv not yet present.")
+        print("[Info] results_v3/phase_c_eval.csv not yet present.")
 
 
 if __name__ == "__main__":

@@ -94,7 +94,8 @@ def main():
                 row["workload"], float(row["rtt_cfg_ms"]),
                 float(row["loss_cfg_pct"]), float(row["bw_cfg_mbps"]), mode,
             )
-            grouped.setdefault(key, []).append(float(row["ttfa_ms"]))
+            # Fit strictly on TLS handshake setup duration (eliminates identical TCP+App jitter)
+            grouped.setdefault(key, []).append(float(row["tls_handshake_ms"]))
 
     for key, ttfa_vals in grouped.items():
         _, _, _, workload, rtt, loss, bw, mode = key
@@ -141,6 +142,7 @@ def main():
     ablation_ctx = {"rtt_ms": 50.0, "loss_pct": 1.0, "bw_mbps": 5.0}
 
     frozen = {
+        "target_metric": "tls_handshake_ms",
         "feature_names": ["intercept", "rtt_ms", "loss_pct", "inv_bw_mbps", "is_W2"],
         "beta_full": [round(v, 6) for v in beta_full],
         "beta_resume": [round(v, 6) for v in beta_res],

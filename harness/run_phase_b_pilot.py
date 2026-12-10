@@ -122,7 +122,7 @@ def main():
 
     try:
         with out_path.open("w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+            writer = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
             writer.writeheader()
 
             for (study_part, factor, level, container, payload, rtt, loss, bw, gap) in tasks:

@@ -1,0 +1,17 @@
+study_part,factor,level,n_full,n_resume,med_full_ttfa_ms,med_resume_ttfa_ms,delta_full_minus_resume_ms
+ofat,bandwidth,1mbps,10,10,60.27,49.78,10.49
+ofat,bandwidth,20mbps,10,10,26.44,25.2,1.24
+ofat,cpu_quota,0.5_cpu,10,10,22.19,21.22,0.97
+ofat,cpu_quota,1.0_cpu,10,10,21.66,20.32,1.34
+ofat,interval,15s,10,10,24.61,20.17,4.43
+ofat,interval,5s,10,10,24.37,20.26,4.11
+ofat,loss,0pct,10,10,24.52,20.51,4.01
+ofat,loss,3pct,10,10,34.87,23.73,11.13
+ofat,rtt,100ms,10,10,337.15,324.88,12.28
+ofat,rtt,5ms,10,10,23.21,20.55,2.66
+pilot_grid,grid_W1,N1,9,10,26.48,23.08,3.4
+pilot_grid,grid_W1,N2,10,10,175.62,168.77,6.85
+pilot_grid,grid_W1,N3,10,9,350.68,350.57,0.1
+pilot_grid,grid_W2,N1,10,10,28.69,21.04,7.65
+pilot_grid,grid_W2,N2,10,10,178.35,177.87,0.48
+pilot_grid,grid_W2,N3,10,10,368.08,380.41,-12.33

@@ -1,0 +1,79 @@
+[
+  {
+    "test_id": "TC1",
+    "test_name": "Missing ticket",
+    "verification_layer": "All 5 policies (Gate)",
+    "passed": true,
+    "evidence": "All policies forced FULL (gate:no_usable_ticket)"
+  },
+  {
+    "test_id": "TC2",
+    "test_name": "Expired ticket",
+    "verification_layer": "All 5 policies + Live OpenSSL",
+    "passed": true,
+    "evidence": "Gate forced FULL; live server lifetime=2s rejected reuse after 3s (reused=False)"
+  },
+  {
+    "test_id": "TC3",
+    "test_name": "Changed server identity",
+    "verification_layer": "All 5 policies + Live OpenSSL",
+    "passed": true,
+    "evidence": "Gate forced FULL; live OpenSSL aborted SAN mismatch (ok=False)"
+  },
+  {
+    "test_id": "TC4",
+    "test_name": "Simulated authorization update",
+    "verification_layer": "All 5 policies (Gate)",
+    "passed": true,
+    "evidence": "Auth epoch 1->2 invalidated ticket; all 5 policies forced FULL"
+  },
+  {
+    "test_id": "TC5",
+    "test_name": "Reauthentication request",
+    "verification_layer": "All 5 policies (Gate)",
+    "passed": true,
+    "evidence": "Explicit reauth flag forced FULL across all 5 policies"
+  },
+  {
+    "test_id": "TC6",
+    "test_name": "Hard freshness boundary H",
+    "verification_layer": "All 5 policies (W1 & W2)",
+    "passed": true,
+    "evidence": "Fresh 1s ticket did NOT reset A_h; W1(40s) & W2(120s) forced FULL across all 5 policies"
+  },
+  {
+    "test_id": "TC7",
+    "test_name": "Failed hybrid negotiation (no classical fallback)",
+    "verification_layer": "Live OpenSSL",
+    "passed": true,
+    "evidence": "Classical-only server rejected (ok=False, group=none)"
+  },
+  {
+    "test_id": "TC8",
+    "test_name": "Denied resumption",
+    "verification_layer": "Live OpenSSL",
+    "passed": true,
+    "evidence": "Ticket presented=True, server denied reuse (reused=False, new_ticket=False)"
+  },
+  {
+    "test_id": "TC9",
+    "test_name": "Attempted 0-RTT early data disabled",
+    "verification_layer": "Live OpenSSL",
+    "passed": true,
+    "evidence": "Ticket Max Early Data=0 (True); 0-RTT accepted=False (True)"
+  },
+  {
+    "test_id": "TC10",
+    "test_name": "Saved ticket identity binding & failed handshake timing",
+    "verification_layer": "Live OpenSSL + C++ Client",
+    "passed": true,
+    "evidence": "Mismatch=True, presented=False, reused=False, failed_ttfa_ms=1.748"
+  },
+  {
+    "test_id": "TC11",
+    "test_name": "Tampered ticket metadata rejected (HMAC-SHA256)",
+    "verification_layer": "Live OpenSSL + C++ Client",
+    "passed": true,
+    "evidence": "Tampered=True, presented=False, reused=False, ok=False, failed_ttfa_ms=1.66"
+  }
+]

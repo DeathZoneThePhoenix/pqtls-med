@@ -248,19 +248,37 @@ def main():
            f"Mismatch={m_bind.get('ticket_identity_mismatch')}, presented={m_bind.get('ticket_presented')}, "
            f"reused={m_bind.get('session_reused')}, failed_ttfa_ms={m_bind.get('ttfa_ms')}")
 
-    # Save audit logs to results_v2 (keeping results_v1_original untouched)
-    out_csv_v2 = Path("results_v2/security_compliance.csv")
-    out_json_v2 = Path("results_v2/security_compliance.json")
-    out_csv_v2.parent.mkdir(parents=True, exist_ok=True)
-    with out_csv_v2.open("w", newline="") as f:
+    # TC11 (V2-01): Tampered sidecar metadata attack MUST be rejected by HMAC-SHA256 verification
+    run_cmd([
+        "docker", "exec", "pqtls-w1", "bash", "-c",
+        "cp /tmp/sec_ticket.pem /tmp/tampered_ticket.pem && "
+        "sed 's/peer_id=pqtls-server/peer_id=rogue.local/' /tmp/sec_ticket.pem.meta > /tmp/tampered_ticket.pem.meta"
+    ])
+    m_tamp = run_client(verify_host="rogue.local", ticket_in="/tmp/tampered_ticket.pem")
+    ok11 = (
+        m_tamp.get("ok") is False
+        and m_tamp.get("ticket_tampered") is True
+        and m_tamp.get("ticket_presented") is False
+        and m_tamp.get("session_reused") is False
+        and float(m_tamp.get("ttfa_ms", 0.0)) > 0.0
+    )
+    record("TC11", "Tampered ticket metadata rejected (HMAC-SHA256)", "Live OpenSSL + C++ Client", ok11,
+           f"Tampered={m_tamp.get('ticket_tampered')}, presented={m_tamp.get('ticket_presented')}, "
+           f"reused={m_tamp.get('session_reused')}, ok={m_tamp.get('ok')}, failed_ttfa_ms={m_tamp.get('ttfa_ms')}")
+
+    # Save audit logs to results_v3 (keeping v1 & v2 untouched)
+    out_csv_v3 = Path("results_v3/security_compliance.csv")
+    out_json_v3 = Path("results_v3/security_compliance.json")
+    out_csv_v3.parent.mkdir(parents=True, exist_ok=True)
+    with out_csv_v3.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=["test_id", "test_name", "verification_layer", "passed", "evidence"])
         writer.writeheader()
         writer.writerows(results)
-    out_json_v2.write_text(json.dumps(results, indent=2) + "\n")
+    out_json_v3.write_text(json.dumps(results, indent=2) + "\n")
 
     passed_count = sum(1 for r in results if r["passed"])
     print(f"\n=== Security Suite Complete: {passed_count}/{len(results)} PASSED ===")
-    print(f"Saved audit logs to: {out_csv_v2} and {out_json_v2}")
+    print(f"Saved audit logs to: {out_csv_v3} and {out_json_v3}")
     if passed_count != len(results):
         sys.exit(1)
 

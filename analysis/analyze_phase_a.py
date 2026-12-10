@@ -11,8 +11,8 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-INPUT_CSV = Path("results_v2/phase_a_baseline.csv")
-OUT_DIR = Path("analysis/outputs_v2")
+INPUT_CSV = Path("results_v3/phase_a_baseline.csv")
+OUT_DIR = Path("analysis/outputs_v3")
 
 
 def percentile(vals, p):
@@ -126,7 +126,13 @@ def main():
             for g in groups_alg:
                 for m in modes:
                     items = by_cell[(w, n, g, m)]
-                    ok_rows = [r for ok, r in items if ok]
+                    # F13: For resume mode, strictly require actual session_reused==True
+                    if m == "resume":
+                        ok_rows = [r for ok, r in items if ok and r.get("session_reused", "").strip().lower() == "true"]
+                        fallback_rows = [r for ok, r in items if ok and r.get("session_reused", "").strip().lower() != "true"]
+                    else:
+                        ok_rows = [r for ok, r in items if ok]
+                        fallback_rows = []
                     n_tot = len(items)
                     n_ok = len(ok_rows)
                     hs = [float(r["tls_handshake_ms"]) for r in ok_rows]

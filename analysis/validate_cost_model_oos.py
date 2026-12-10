@@ -12,10 +12,10 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-MODEL_JSON = Path("controller/frozen_model_v2.json")
-PHASE_A_CSV = Path("results_v2/phase_a_baseline.csv")
-PHASE_C_CSV = Path("results_v2/phase_c_eval.csv")
-OUT_DIR = Path("analysis/outputs_v2")
+MODEL_JSON = Path("controller/frozen_model.json")
+PHASE_A_CSV = Path("results_v3/phase_a_baseline.csv")
+PHASE_C_CSV = Path("results_v3/phase_c_eval.csv")
+OUT_DIR = Path("analysis/outputs_v3")
 
 NET_MAP = {
     "N1": (5.0, 0.0, 20.0),
@@ -81,15 +81,18 @@ def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     model = json.loads(MODEL_JSON.read_text(encoding="utf-8"))
     bf, br = model["beta_full"], model["beta_resume"]
+    target_col = model.get("target_metric", "ttfa_ms")
 
     a_rows = list(csv.DictReader(PHASE_A_CSV.open(newline="", encoding="utf-8")))
     write_cpu_rss_svg(OUT_DIR / "fig_rq1_cpu_memory.svg", a_rows)
 
-    # Out-of-sample evaluation on held-out Phase A Hybrid (X25519MLKEM768) cell medians
+    # Out-of-sample evaluation on held-out Phase A Hybrid (X25519MLKEM768) cell medians (F13: reuse-only for resume)
     a_cells = defaultdict(list)
     for r in a_rows:
         if r["ok"].strip().lower() == "true" and r["origin_group"] == "X25519MLKEM768":
-            a_cells[(r["workload"], r["net_applied"], r["attempt_mode"])].append(float(r["ttfa_ms"]))
+            if r["attempt_mode"] == "resume" and r.get("session_reused", "").strip().lower() != "true":
+                continue
+            a_cells[(r["workload"], r["net_applied"], r["attempt_mode"])].append(float(r[target_col]))
 
     md = [
         "# Out-of-Sample Cost Model Validation (Stage 4 / Task 4.2)",
@@ -124,36 +127,64 @@ def main():
     r2_oos_a = 1.0 - ss_res / ss_tot if ss_tot else 0.0
     rmse_a = math.sqrt(ss_res / len(obs_all))
 
-    # Also validate on held-out Phase C cell medians (steps 1..12, zero-retry normal connections)
+    # Also validate on held-out Phase C using ACTUAL OPERATIONAL PASSIVE INPUTS (V2-08)
     c_rows = list(csv.DictReader(PHASE_C_CSV.open(newline="", encoding="utf-8")))
-    c_cells = defaultdict(list)
+    c_cells_obs = defaultdict(list)
+    c_cells_pred_passive = defaultdict(list)
+    passive_abs_errs = []
     for r in c_rows:
         if r["ok"].strip().lower() == "true" and int(r["step"]) > 0 and int(r.get("retries", 0)) == 0:
             mode = "resume" if r["session_reused"].strip().lower() == "true" else "full"
-            c_cells[(r["workload"], r["net_applied"], mode)].append(float(r["ttfa_ms"]))
+            obs_r = float(r.get("obs_rtt_ms", 0.0))
+            obs_l = float(r.get("obs_loss_pct", 0.0))
+            obs_b = float(r.get("obs_bw_mbps", 1.0))
+            pred_p = predict(bf if mode == "full" else br, obs_r, obs_l, obs_b, r["workload"])
+            actual_t = float(r[target_col])
+            passive_abs_errs.append(abs(pred_p - actual_t))
+            c_cells_obs[(r["workload"], r["net_applied"], mode)].append(actual_t)
+            c_cells_pred_passive[(r["workload"], r["net_applied"], mode)].append(pred_p)
 
-    c_obs, c_pred = [], []
-    for (w, net, mode), vals in sorted(c_cells.items()):
-        if net not in NET_MAP:
-            continue
-        rtt, loss, bw = NET_MAP[net]
-        c_obs.append(statistics.median(vals))
-        c_pred.append(predict(bf if mode == "full" else br, rtt, loss, bw, w))
-    cy_mean = statistics.mean(c_obs)
-    r2_oos_c = 1.0 - sum((y - yp) ** 2 for y, yp in zip(c_obs, c_pred)) / sum((y - cy_mean) ** 2 for y in c_obs)
-    mae_c = statistics.mean(abs(y - yp) for y, yp in zip(c_obs, c_pred))
+    # Evaluate FULL - RESUME decision-delta prediction accuracy (V2-08)
+    delta_lines = [
+        "",
+        "## 2. Operational Passive-Input Validation & FULL − RESUME Decision-Delta Accuracy (V2-08)",
+        "",
+        "Uses the controller's **actual live passive inputs** (`obs_rtt_ms`, `obs_loss_pct`, `obs_bw_mbps`) from Phase C rather than configured `tc/netem` labels:",
+        "",
+        "| Workload | Net | Observed Δ(Full−Res) (ms) | Passive-Input Predicted Δ(Full−Res) (ms) | Delta Error (ms) |",
+        "| :--- | :--- | ---: | ---: | ---: |",
+    ]
+    delta_errs = []
+    for w in ("W1", "W2"):
+        for net in ("N1", "N2", "N3"):
+            of = c_cells_obs[(w, net, "full")]
+            or_ = c_cells_obs[(w, net, "resume")]
+            pf = c_cells_pred_passive[(w, net, "full")]
+            pr = c_cells_pred_passive[(w, net, "resume")]
+            if of and or_ and pf and pr:
+                obs_d = statistics.median(of) - statistics.median(or_)
+                pred_d = statistics.median(pf) - statistics.median(pr)
+                delta_errs.append(abs(pred_d - obs_d))
+                delta_lines.append(f"| {w} | {net} | {obs_d:+.2f} | {pred_d:+.2f} | {pred_d - obs_d:+.2f} |")
 
-    md += [
+    c_obs_meds = [statistics.median(v) for k, v in sorted(c_cells_obs.items()) if v]
+    c_pred_meds = [statistics.median(c_cells_pred_passive[k]) for k, v in sorted(c_cells_obs.items()) if v]
+    cy_mean = statistics.mean(c_obs_meds)
+    r2_oos_c = 1.0 - sum((y - yp) ** 2 for y, yp in zip(c_obs_meds, c_pred_meds)) / sum((y - cy_mean) ** 2 for y in c_obs_meds)
+    mae_c = statistics.mean(abs(y - yp) for y, yp in zip(c_obs_meds, c_pred_meds))
+    med_delta_err = statistics.mean(delta_errs) if delta_errs else 0.0
+
+    md += delta_lines + [
         "",
-        "## 2. Out-of-Sample Summary Metrics",
+        "## 3. Out-of-Sample Summary Metrics",
         "",
-        f"- **Held-Out Phase A (12 cells, 240 hybrid connections)**: MAE(Full) = **{statistics.mean(errs_full):.2f} ms**, MAE(Resume) = **{statistics.mean(errs_res):.2f} ms**, Overall RMSE = **{rmse_a:.2f} ms**, Out-of-Sample **$R^2 = {r2_oos_a:.5f}$**.",
-        f"- **Held-Out Phase C (12 cells, 10,400 steps)**: Cell-median MAE = **{mae_c:.2f} ms**, Out-of-Sample **$R^2 = {r2_oos_c:.5f}$**.",
+        f"- **Held-Out Phase A (Configured labels, 12 cells)**: MAE(Full) = **{statistics.mean(errs_full):.2f} ms**, MAE(Resume) = **{statistics.mean(errs_res):.2f} ms**, RMSE = **{rmse_a:.2f} ms**, $R^2 = {r2_oos_a:.5f}$.",
+        f"- **Held-Out Phase C (Actual Passive Controller Inputs)**: Cell-median MAE = **{mae_c:.2f} ms**, Passive-Input $R^2 = {r2_oos_c:.5f}$, Per-Connection Median Abs Error = **{statistics.median(passive_abs_errs):.2f} ms**.",
+        f"- **FULL − RESUME Decision-Delta MAE (Passive Inputs)**: **{med_delta_err:.2f} ms** (explicitly reported since high overall $R^2$ is largely driven by between-network RTT separation).",
         "",
-        "## 3. Sample Size Justification From Pilot Variability (Stage 5 / Task 5.3)",
+        "## 4. Sample Size Justification From Pilot Variability",
         "",
-        "- From Phase B pilot observations (`results_v2/phase_b_pilot.csv`), the standard deviation of single-connection TTFA under clean `N1` is ~`2–5 ms`, moderate `N2` is ~`10–20 ms`, and impaired `N3` (with 3% packet loss) is ~`80–150 ms`.",
-        "- Using $n = 20$ independent seeded sequences per `(workload, network, policy)` cell (40 sequences per `(network, policy)` combined = **800 independent sequences / 10,400 steps**), the standard error of sequence-level means is reduced by $\\sqrt{40} \\approx 6.3\\times$, yielding well-resolved 2,000-iteration sequence-block bootstrap 95% confidence intervals.",
+        "- Using $n = 20$ independent seeded sequences per `(workload, network, policy)` cell (40 sequences per `(network, policy)` combined = **800 independent sequences**), paired seed-block bootstrap 95% CIs are computed directly on `p95(P) - p95(comparator)` in `phase_c_report.md`.",
     ]
 
     (OUT_DIR / "cost_model_oos_validation.md").write_text("\n".join(md) + "\n", encoding="utf-8")

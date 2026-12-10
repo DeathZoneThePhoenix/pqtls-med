@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path("controller").resolve()))
 from pqtls_med import PassiveContextEstimator
 
-OUT_DIR = Path("results_v2")
+OUT_DIR = Path("results_v3")
 
 
 def run_cmd(cmd):
@@ -79,7 +79,8 @@ def main():
 
             est = PassiveContextEstimator(alpha=0.7)
             rtts, losses, bws, raw_rtts, retrans_tot = [], [], [], [], 0
-            for _ in range(10):
+            n_probes = 30
+            for _ in range(n_probes):
                 m = run_client("pqtls-w1", ["--host", "pqtls-server", "--groups", "X25519MLKEM768", "--payload-bytes", "256"])
                 est.update(m)
                 rtts.append(est.rtt_ms)
@@ -91,18 +92,19 @@ def main():
 
             row = {
                 "scenario": name,
+                "n_probes": n_probes,
                 "cfg_rtt_ms": cfg_rtt, "obs_rtt_ms_mean": round(statistics.mean(rtts), 2),
                 "raw_tcp_rtt_ms_mean": round(statistics.mean(raw_rtts), 2) if raw_rtts else 0.0,
                 "cfg_loss_pct": cfg_loss, "obs_loss_pct_mean": round(statistics.mean(losses), 2),
-                "total_tcp_retrans_10_conns": retrans_tot,
+                "total_tcp_retrans": retrans_tot,
                 "cfg_bw_mbps": cfg_bw, "obs_bw_mbps_mean": round(statistics.mean(bws), 2),
                 "tc_qdisc": qdisc,
             }
             tel_results.append(row)
             report_lines.append(
                 f"    Configured=({cfg_rtt}ms, {cfg_loss}%, {cfg_bw}Mbps) | "
-                f"Observed EWMA=({row['obs_rtt_ms_mean']}ms, {row['obs_loss_pct_mean']}%, {row['obs_bw_mbps_mean']}Mbps) | "
-                f"Retrans(10 conns)={retrans_tot}"
+                f"Observed EWMA ({n_probes} probes)=({row['obs_rtt_ms_mean']}ms, {row['obs_loss_pct_mean']}%, {row['obs_bw_mbps_mean']}Mbps) | "
+                f"Retrans={retrans_tot}"
             )
     finally:
         run_cmd(["bash", "harness/netem.sh", "pqtls-w1", "clear"])

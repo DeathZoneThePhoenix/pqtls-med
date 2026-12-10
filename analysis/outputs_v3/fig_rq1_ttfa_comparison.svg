@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="440" viewBox="0 0 860 440">
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#1f2937;}</style>
+<rect width="860" height="440" fill="#ffffff"/>
+<text x="430.0" y="28" text-anchor="middle" font-size="16" font-weight="bold">RQ1: Median Time-to-First-Ack (TTFA) — Classical vs Hybrid TLS 1.3</text>
+<text x="20" y="208.5" text-anchor="middle" font-size="12" transform="rotate(-90 20 208.5)">Median TTFA (ms)</text>
+<line x1="78" y1="355.0" x2="830" y2="355.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="70" y="359.0" text-anchor="end" font-size="11">0.0</text>
+<line x1="78" y1="296.4" x2="830" y2="296.4" stroke="#e5e7eb" stroke-width="1"/>
+<text x="70" y="300.4" text-anchor="end" font-size="11">83.7</text>
+<line x1="78" y1="237.8" x2="830" y2="237.8" stroke="#e5e7eb" stroke-width="1"/>
+<text x="70" y="241.8" text-anchor="end" font-size="11">167.3</text>
+<line x1="78" y1="179.2" x2="830" y2="179.2" stroke="#e5e7eb" stroke-width="1"/>
+<text x="70" y="183.2" text-anchor="end" font-size="11">251.0</text>
+<line x1="78" y1="120.6" x2="830" y2="120.6" stroke="#e5e7eb" stroke-width="1"/>
+<text x="70" y="124.6" text-anchor="end" font-size="11">334.7</text>
+<line x1="78" y1="62.0" x2="830" y2="62.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="70" y="66.0" text-anchor="end" font-size="11">418.3</text>
+<line x1="78" y1="62" x2="78" y2="355" stroke="#374151" stroke-width="1.5"/>
+<line x1="78" y1="355" x2="830" y2="355" stroke="#374151" stroke-width="1.5"/>
+<rect x="108.1" y="339.9" width="45.6" height="15.1" fill="#60a5fa" rx="2"/>
+<text x="130.9" y="335.9" text-anchor="middle" font-size="9.5">21.5</text>
+<rect x="155.7" y="340.1" width="45.6" height="14.9" fill="#93c5fd" rx="2"/>
+<text x="178.5" y="336.1" text-anchor="middle" font-size="9.5">21.2</text>
+<rect x="203.3" y="339.6" width="45.6" height="15.4" fill="#2563eb" rx="2"/>
+<text x="226.1" y="335.6" text-anchor="middle" font-size="9.5">22.0</text>
+<rect x="251.0" y="340.5" width="45.6" height="14.5" fill="#10b981" rx="2"/>
+<text x="273.8" y="336.5" text-anchor="middle" font-size="9.5">20.7</text>
+<text x="203.3" y="375" text-anchor="middle" font-size="12" font-weight="600">N1</text>
+<rect x="358.7" y="233.7" width="45.6" height="121.3" fill="#60a5fa" rx="2"/>
+<text x="381.6" y="229.7" text-anchor="middle" font-size="9.5">173.2</text>
+<rect x="406.4" y="237.7" width="45.6" height="117.3" fill="#93c5fd" rx="2"/>
+<text x="429.2" y="233.7" text-anchor="middle" font-size="9.5">167.5</text>
+<rect x="454.0" y="233.1" width="45.6" height="121.9" fill="#2563eb" rx="2"/>
+<text x="476.8" y="229.1" text-anchor="middle" font-size="9.5">174.1</text>
+<rect x="501.6" y="234.8" width="45.6" height="120.2" fill="#10b981" rx="2"/>
+<text x="524.4" y="230.8" text-anchor="middle" font-size="9.5">171.6</text>
+<text x="454.0" y="375" text-anchor="middle" font-size="12" font-weight="600">N2</text>
+<rect x="609.4" y="120.2" width="45.6" height="234.8" fill="#60a5fa" rx="2"/>
+<text x="632.2" y="116.2" text-anchor="middle" font-size="9.5">335.3</text>
+<rect x="657.0" y="114.5" width="45.6" height="240.5" fill="#93c5fd" rx="2"/>
+<text x="679.9" y="110.5" text-anchor="middle" font-size="9.5">343.3</text>
+<rect x="704.7" y="100.2" width="45.6" height="254.8" fill="#2563eb" rx="2"/>
+<text x="727.5" y="96.2" text-anchor="middle" font-size="9.5">363.8</text>
+<rect x="752.3" y="111.5" width="45.6" height="243.5" fill="#10b981" rx="2"/>
+<text x="775.1" y="107.5" text-anchor="middle" font-size="9.5">347.6</text>
+<text x="704.7" y="375" text-anchor="middle" font-size="12" font-weight="600">N3</text>
+<rect x="88" y="406" width="12" height="12" fill="#60a5fa" rx="2"/>
+<text x="105" y="416" font-size="11">X25519 Full</text>
+<rect x="200.8" y="406" width="12" height="12" fill="#93c5fd" rx="2"/>
+<text x="217.8" y="416" font-size="11">X25519 Resumed</text>
+<rect x="334.0" y="406" width="12" height="12" fill="#2563eb" rx="2"/>
+<text x="351.0" y="416" font-size="11">Hybrid Full</text>
+<rect x="446.8" y="406" width="12" height="12" fill="#10b981" rx="2"/>
+<text x="463.8" y="416" font-size="11">Hybrid Resumed</text>
+</svg>

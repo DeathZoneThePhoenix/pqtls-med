@@ -113,7 +113,7 @@ def main():
 
     try:
         with out_path.open("w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+            writer = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
             writer.writeheader()
 
             for pair_id, (workload, network, group, seed) in enumerate(schedule, start=1):
