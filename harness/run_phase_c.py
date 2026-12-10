@@ -163,7 +163,7 @@ def main():
 
     total_seqs = len(schedule)
     total_conns = total_seqs * (RECONNECTS_PER_SEQ + 1)
-    print(f"[Phase C v2] Starting {total_seqs} sequences ({total_conns} scheduled TLS steps) -> {out_path}")
+    print(f"[Phase C v3] Starting {total_seqs} sequences ({total_conns} scheduled TLS steps) -> {out_path}")
     t0 = time.monotonic()
 
     active_net = {"pqtls-w1": None, "pqtls-w2": None}
@@ -336,7 +336,7 @@ def main():
         for c in ("pqtls-w1", "pqtls-w2"):
             run_cmd(["bash", "harness/netem.sh", c, "clear"])
 
-    print("\n=== Phase C v2 Quick Summary (Reconnect Steps 1..12, Combined W1+W2) ===")
+    print("\n=== Phase C v3 Quick Summary (Reconnect Steps 1..12, Combined W1+W2) ===")
     print(f"{'Net':<4} {'Policy':<11} {'Med TTFA':>9} {'p95 TTFA':>9} {'Seq Bytes':>10} {'Fresh/Seq':>10} {'Retries':>8} {'OK%':>7} {'Viol':>5}")
     for net in NETWORKS:
         for pol in POLICIES:
@@ -349,7 +349,7 @@ def main():
             ok_c, tot_c = stats_ok[k]
             ok_pct = (100.0 * ok_c / tot_c) if tot_c else 0.0
             print(f"{net:<4} {pol:<11} {med:>9.2f} {p95:>9.2f} {avg_b:>10.0f} {avg_f:>10.2f} {stats_retries[k]:>8} {ok_pct:>6.2f}% {stats_violations[k]:>5}")
-    print(f"\nSaved Phase C v2 datasets to: {out_path} and {attempts_path}")
+    print(f"\nSaved Phase C v3 datasets to: {out_path} and {attempts_path}")
 
 
 if __name__ == "__main__":

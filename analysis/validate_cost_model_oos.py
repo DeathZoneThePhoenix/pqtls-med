@@ -97,7 +97,7 @@ def main():
     md = [
         "# Out-of-Sample Cost Model Validation (Stage 4 / Task 4.2)",
         "",
-        "Model `controller/frozen_model_v2.json` was fitted **exclusively** on Phase B pilot data (`results_v2/phase_b_pilot.csv`, $R^2_{\\text{full}}=0.9998$, $R^2_{\\text{resume}}=0.9995$) and validated here against **independent held-out Phase A** (`results_v2/phase_a_baseline.csv`) and **held-out Phase C** (`results_v2/phase_c_eval.csv`) measurements.",
+        f"Model `{MODEL_JSON}` (target: `{target_col}`) was fitted **exclusively** on Phase B v3 pilot data (`results_v3/phase_b_pilot.csv`, $R^2_{{\\text{{full}}}}={model.get('r2_full')}$, $R^2_{{\\text{{resume}}}}={model.get('r2_resume')}$) and validated here against **independent held-out Phase A** (`{PHASE_A_CSV}`) and **held-out Phase C** (`{PHASE_C_CSV}`) measurements.",
         "",
         "## 1. Held-Out Phase A Cell-Level Validation (Predicted vs. Observed Median TTFA)",
         "",

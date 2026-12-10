@@ -1,6 +1,6 @@
-# Phase B (O2 / RQ2) Context-Factor Sensitivity & Cost Model Report — Deliverable D2
+# Phase B v3 (O2 / RQ2) Context-Factor Sensitivity & Cost Model Report — Deliverable D2
 
-Analyzed **320** pilot connections from `results/phase_b_pilot.csv` and frozen model `controller/frozen_model.json`.
+Analyzed **320** pilot connections from `results_v3\phase_b_pilot.csv` and frozen model `controller\frozen_model.json`.
 
 ## 1. One-Factor-at-a-Time (OFAT) & Pilot Sensitivity Table
 

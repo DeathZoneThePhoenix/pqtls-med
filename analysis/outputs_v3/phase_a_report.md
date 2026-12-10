@@ -1,6 +1,6 @@
-# Phase A (O1 / RQ1) Baseline Benchmark Analysis — Deliverable D1
+# Phase A v3 (O1 / RQ1) Baseline Benchmark Analysis — Deliverable D1
 
-Analyzed **480** TLS connections (**240** matched full+resume pairs) from `results/phase_a_baseline.csv`.
+Analyzed **480** TLS connections (**240** matched full+resume pairs) from `results_v3\phase_a_baseline.csv`.
 
 ## 1. Hybrid (`X25519MLKEM768`) vs Classical (`X25519`) Overhead by Scenario
 
@@ -19,7 +19,7 @@ Analyzed **480** TLS connections (**240** matched full+resume pairs) from `resul
 | W2 | N3 | full | 337.59 | 373.74 | +36.15 | +10.7% | 2528 | 4782 | +2254 | 870.19 |
 | W2 | N3 | resume | 345.31 | 345.06 | -0.25 | -0.1% | 2151 | 3327 | +1176 | 556.69 |
 
-## 2. Aggregate Summary Across All Scenarios (Combined W1 + W2, N1–N4)
+## 2. Aggregate Summary Across Matched Scenarios (Combined W1 + W2, N1–N3)
 
 | Origin Group | Mode | OK % | Median Handshake (ms) | Median TTFA (ms) | 95% Bootstrap CI (ms) | p95 TTFA (ms) | Mean TLS Bytes | Mean CPU (ms) | Mean RSS (KB) |
 | :--- | :--- | ---: | ---: | ---: | :--- | ---: | ---: | ---: | ---: |

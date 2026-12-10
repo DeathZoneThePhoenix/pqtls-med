@@ -268,28 +268,28 @@ async function startSim() {{
 
   const presets = {{ N1:[5,0,20], N2:[50,1,5], N3:[100,3,1] }};
   const netFor = (step) => {{
-    if (netMode === 'N4') return step <= 2 ? ['N1',5,0,20] : (step <= 6 ? ['N3',100,3,1] : ['N1',5,0,20]);
+    if (netMode === 'N4') return step <= 6 ? ['N1',5,0,20] : (step <= 11 ? ['N3',100,3,1] : ['N1',5,0,20]);
     if (presets[netMode]) return [netMode, ...presets[netMode]];
     return ['Custom', cRtt, cLoss, cBw];
   }};
 
   const policies = ['B1', 'B2', 'B3', 'P', 'P_ablation'];
   const rng = mulberry32(42);
-  addLog(`Initialized synthetic workload: payload=${{payload}}B, gap=${{gap}}s, S=${{softS}}s, H=${{hardH}}s, net=${{netMode}}`);
-  setProg(4, 'Initializing security gate & frozen cost model (R²=0.998)');
+  addLog(`Initialized synthetic workload: payload=${{payload}}B, gap=${{gap}}s, S=${{softS}}s, H=${{hardH}}s, net=${{netMode}}, steps=0..12`);
+  setProg(4, 'Initializing security gate & pinned cost model (R²=0.9996)');
 
   const summary = [];
   const traceP = [];
   let done = 0;
-  const total = policies.length * 11;
+  const total = policies.length * 13;
 
   for (const pol of policies) {{
-    addLog(`Evaluating policy ${{pol}} (1 origin + 10 reconnects)...`);
+    addLog(`Evaluating policy ${{pol}} (1 origin + 12 reconnects)...`);
     let st = {{ hasUsableTicket:false, originGroup:'X25519MLKEM768', peerChanged:false, authChanged:false, reauthRequired:false, ticketAge:0, ticketLifetime:300, freshHybridAge:0 }};
     let obsR = 20, obsL = 0, obsB = 10, initObs = false;
     let ttfas = [], bytes = 0, fresh = 0, viol = 0, dts = [];
 
-    for (let step = 0; step <= 10; step++) {{
+    for (let step = 0; step <= 12; step++) {{
       const [nlbl, rtt, loss, bw] = netFor(step);
       if (step > 0) {{ st.freshHybridAge += gap; st.ticketAge += gap; }}
       const ageBefore = st.freshHybridAge;
@@ -319,7 +319,7 @@ async function startSim() {{
       if (pol === 'P') traceP.push({{ step, net:nlbl, age_before:+ageBefore.toFixed(1), action:dec.action, ttfa_ms:ttfa, bytes:stepBytes, reason:dec.reason }});
 
       done++;
-      setProg(Math.round(5 + 93 * done / total), `Policy ${{pol}} — Step ${{step}}/10 (${{nlbl}}: ${{dec.action}})`);
+      setProg(Math.round(5 + 93 * done / total), `Policy ${{pol}} — Step ${{step}}/12 (${{nlbl}}: ${{dec.action}})`);
       await new Promise(r => setTimeout(r, 35));
     }}
     ttfas.sort((a,b) => a - b);

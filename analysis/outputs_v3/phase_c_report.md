@@ -1,4 +1,4 @@
-# Phase C v2 (O3 / RQ3) Objective Comparative Evaluation Report — Deliverable D3
+# Phase C v3 (O3 / RQ3) Objective Comparative Evaluation Report — Deliverable D3
 
 Source dataset: `results_v3\phase_c_eval.csv` (**10400** total TLS steps across 800 seeded sequences; reconnect steps 1..12 analyzed with 2,000-iteration sequence-block bootstrap 95% CIs).
 

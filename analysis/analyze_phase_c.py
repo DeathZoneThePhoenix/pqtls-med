@@ -241,7 +241,7 @@ def main():
         writer.writerows(summary)
 
     md = [
-        "# Phase C v2 (O3 / RQ3) Objective Comparative Evaluation Report — Deliverable D3",
+        "# Phase C v3 (O3 / RQ3) Objective Comparative Evaluation Report — Deliverable D3",
         "",
         f"Source dataset: `{in_path}` (**{len(rows)}** total TLS steps across 800 seeded sequences; reconnect steps 1..12 analyzed with 2,000-iteration sequence-block bootstrap 95% CIs).",
         "",
@@ -309,16 +309,16 @@ def main():
     mat_bytes = [[lookup[(n, p)]["mean_seq_bytes"] for p in POLICIES] for n in NETWORKS]
     write_policy_svg(
         OUT_DIR / "fig_rq3_p95_ttfa.svg",
-        "RQ3 (v2): p95 Time-to-First-Ack (TTFA) Across Hybrid Session Policies",
+        "RQ3 (v3): p95 Time-to-First-Ack (TTFA) Across Hybrid Session Policies",
         "p95 TTFA (ms)", NETWORKS, POLICIES, mat_p95, colors,
     )
     write_policy_svg(
         OUT_DIR / "fig_rq3_seq_bytes.svg",
-        "RQ3 (v2): Mean Total TLS Bytes per Sequence (13 Connections)",
+        "RQ3 (v3): Mean Total TLS Bytes per Sequence (13 Connections)",
         "TLS Bytes per Sequence (TX + RX)", NETWORKS, POLICIES, mat_bytes, colors,
     )
 
-    print(f"[Phase C v2 Analysis] Wrote {out_csv}, phase_c_report.md, and 2 SVG figures in {OUT_DIR}")
+    print(f"[Phase C v3 Analysis] Wrote {out_csv}, phase_c_report.md, and 2 SVG figures in {OUT_DIR}")
 
 
 if __name__ == "__main__":

@@ -169,9 +169,9 @@ def main():
     # Pairwise overhead summary: Hybrid vs Classical for Full and Resumed
     lookup = {(r["workload"], r["network"], r["origin_group"], r["attempt_mode"]): r for r in summary_rows}
     md_lines = [
-        "# Phase A (O1 / RQ1) Baseline Benchmark Analysis — Deliverable D1",
+        "# Phase A v3 (O1 / RQ1) Baseline Benchmark Analysis — Deliverable D1",
         "",
-        f"Analyzed **{len(rows)}** TLS connections (**{len(rows)//2}** matched full+resume pairs) from `results/phase_a_baseline.csv`.",
+        f"Analyzed **{len(rows)}** TLS connections (**{len(rows)//2}** matched full+resume pairs) from `{INPUT_CSV}`.",
         "",
         "## 1. Hybrid (`X25519MLKEM768`) vs Classical (`X25519`) Overhead by Scenario",
         "",
@@ -196,7 +196,7 @@ def main():
     # Aggregate full vs resumed savings for Hybrid
     md_lines += [
         "",
-        "## 2. Aggregate Summary Across All Scenarios (Combined W1 + W2, N1–N4)",
+        "## 2. Aggregate Summary Across Matched Scenarios (Combined W1 + W2, N1–N3)",
         "",
         "| Origin Group | Mode | OK % | Median Handshake (ms) | Median TTFA (ms) | 95% Bootstrap CI (ms) | p95 TTFA (ms) | Mean TLS Bytes | Mean CPU (ms) | Mean RSS (KB) |",
         "| :--- | :--- | ---: | ---: | ---: | :--- | ---: | ---: | ---: | ---: |",

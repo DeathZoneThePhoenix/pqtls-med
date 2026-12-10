@@ -86,9 +86,9 @@ def main():
         writer.writerows(summary)
 
     md = [
-        "# Phase B (O2 / RQ2) Context-Factor Sensitivity & Cost Model Report — Deliverable D2",
+        "# Phase B v3 (O2 / RQ2) Context-Factor Sensitivity & Cost Model Report — Deliverable D2",
         "",
-        f"Analyzed **{len(rows)}** pilot connections from `results/phase_b_pilot.csv` and frozen model `controller/frozen_model.json`.",
+        f"Analyzed **{len(rows)}** pilot connections from `{INPUT_CSV}` and frozen model `{MODEL_JSON}`.",
         "",
         "## 1. One-Factor-at-a-Time (OFAT) & Pilot Sensitivity Table",
         "",
